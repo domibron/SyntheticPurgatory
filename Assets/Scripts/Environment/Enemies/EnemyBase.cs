@@ -2,11 +2,13 @@ using System;
 using UnityEngine;
 using UnityEngine.AI;
 
+[RequireComponent(typeof(Rigidbody))]
 public class EnemyBase : MonoBehaviour, IKickable
 {
+    public event Action<Vector3> OnKicked;
+
     protected Rigidbody rb;
     protected NavMeshAgent navAgent;
-
 
 
     public bool enemyKnockedBack;
@@ -45,7 +47,7 @@ public class EnemyBase : MonoBehaviour, IKickable
     private float baseHealth = 60;
 
     private bool canBeStunned;
-    private bool canBeKnockbacked;
+    public bool canBeKnockbacked = true;
     #endregion Enemy Attributes
 
     /// <summary>
@@ -72,7 +74,7 @@ public class EnemyBase : MonoBehaviour, IKickable
     private Health healthComponent;
 
 
-    protected virtual void Start()
+    public virtual void Start()
     {
         GetComponent<EnemyDetection>().onAlerted += BecomeAlerted;
 
@@ -96,6 +98,7 @@ public class EnemyBase : MonoBehaviour, IKickable
         healthComponent = transform.GetComponent<Health>();
         healthComponent.SetMaxHealth(baseHealth);
         healthComponent.Reset();
+
     }
 
     private void FixedUpdate()
@@ -175,10 +178,15 @@ public class EnemyBase : MonoBehaviour, IKickable
     void IKickable.KickObject(Vector3 forceAndDir, ForceMode forceMode)
     {
         KnockbackAI(forceAndDir, 0.3f, forceMode, true);
+        OnKicked?.Invoke(forceAndDir);
     }
+
+
 
     public virtual void KnockbackAI(Vector3 forceAndDir, float minimumTime = 0.3f, ForceMode forceMode = ForceMode.VelocityChange, bool playerSourced = true)
     {
+
+
         if (!canBeKnockbacked)
         {
             enemyKnockedBack = false;
@@ -204,12 +212,16 @@ public class EnemyBase : MonoBehaviour, IKickable
 
     protected virtual void OnCollisionStay(Collision collision)
     {
+        knockbackTimer -= Time.deltaTime;
+
         if (enemyKnockedBack && knockbackTimer < 0 && rb.linearVelocity.y > -0.1f)
         {
+
             LayerMask obstacles = LayerMask.GetMask("Default", "Ground"); // Set layers the raycast will detect
 
             RaycastHit hit;
-            Physics.Raycast(transform.position + Vector3.up, -Vector3.up, out hit, 2f);
+            Physics.Raycast(transform.position + Vector3.up, -Vector3.up, out hit, 2f, obstacles);
+
             if (hit.collider)
             {
                 rb.useGravity = false;
@@ -218,6 +230,8 @@ public class EnemyBase : MonoBehaviour, IKickable
 
                 targetGetupPosition = new Vector3(transform.position.x, hit.point.y, transform.position.z);
                 isGettingUp = true;
+                //print("stage 3");
+                GetUp();
             }
         }
 
@@ -246,4 +260,6 @@ public class EnemyBase : MonoBehaviour, IKickable
     {
         Alerted = state;
     }
+
+
 }

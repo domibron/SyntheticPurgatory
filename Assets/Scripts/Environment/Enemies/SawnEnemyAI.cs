@@ -95,20 +95,6 @@ public class SawnEnemyAI : EnemyBase
     {
         base.Attack();
 
-        //if (launchAtTarget)
-        //{
-        //    hasHitPlayer = false;
-        //    launching = true;
-        //    KnockbackAI(1);
-
-        //    launchTrail.enabled = true;
-        //    float distance = Vector3.Distance(goalPos.transform.position, transform.position);
-        //    Vector3 targetDir = (goalPos.transform.position - transform.position) + Vector3.up / 2 * distance;
-        //    GetComponent<Rigidbody>().AddForce(targetDir.normalized * Mathf.Clamp(distance * 2, 6, 8), ForceMode.VelocityChange);
-
-        //    return;
-        //}
-
         Health healthscript;
         if (healthscript = playerObj.gameObject.GetComponent<Health>()) // Attack object if it has the health script attached
         {
@@ -154,7 +140,6 @@ public class SawnEnemyAI : EnemyBase
         }
 
 
-        return;
         // Variables for seperate tread speeds
         float leftTreadSpeed = 1;
         float rightTreadSpeed = 1;
