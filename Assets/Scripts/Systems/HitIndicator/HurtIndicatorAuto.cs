@@ -72,10 +72,10 @@ public class HurtIndicatorAuto : MonoBehaviour
 
 
 
-        if (GetComponent<KickableObject>())
-            GetComponent<KickableObject>().OnKicked += KickObject;
+        if (GetComponent<EnemyBase>())
+            GetComponent<EnemyBase>().OnKicked += KickObject;
         else
-            Debug.Log("Cannot find kickable object for stun flash!", this.gameObject);
+            Debug.Log("Cannot find enemy base for stun flash!", this.gameObject);
     }
 
     // Update is called once per frame
