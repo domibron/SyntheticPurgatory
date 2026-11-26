@@ -102,16 +102,16 @@ public class BurnbyQEnemyAI : EnemyBase
 
     public override void Movement()
     {
-        MoveToTarget(playerObj.transform.position, true); // Move to target
-        LookAtTarget(playerObj.transform.position); // Aiming
+        MoveToTarget(GetTarget().transform.position, true); // Move to target
+        LookAtTarget(GetTarget().transform.position); // Aiming
     }
 
     public override void UnalertedMovement()
     {
-        if (Vector3.Distance(transform.position, startPosition) > 2)
+        if (Vector3.Distance(transform.position, GetStartingPosition()) > 2)
         {
-            MoveToTarget(startPosition, false); // Move back to start position
-            LookAtTarget(playerObj.transform.position); // Aiming
+            MoveToTarget(GetStartingPosition(), false); // Move back to start position
+            LookAtTarget(GetTarget().transform.position); // Aiming
         }
 
         //base.UnalertedMovement();
@@ -136,13 +136,13 @@ public class BurnbyQEnemyAI : EnemyBase
 
         if (!persuing)
         {
-            navAgent.speed = baseMoveSpeed * followSpeedMult;
+            navAgent.speed = movementSpeed * followSpeedMult;
             return;
         }
 
         if (Vector3.Distance(navAgent.destination, transform.position) > minFollowRange) // Too far away from target
         {
-            navAgent.speed = baseMoveSpeed * followSpeedMult;
+            navAgent.speed = movementSpeed * followSpeedMult;
         }
         else if (Vector3.Distance(navAgent.destination, transform.position) < maxFleeDistance) // Too close to target, start fleeing
         {
@@ -156,12 +156,12 @@ public class BurnbyQEnemyAI : EnemyBase
                 {
                     Vector3 oldPosition = (target - transform.position).normalized;
                     navAgent.destination = target + (new Vector3(oldPosition.z, oldPosition.y, oldPosition.x) * 30); // Try another position
-                    navAgent.speed = baseMoveSpeed * stuckSpeedMult;
+                    navAgent.speed = movementSpeed * stuckSpeedMult;
                 }
                 else // Destination is within range to flee to, likely out in the open
                 {
                     navAgent.destination = targetPos; // Go to further away point
-                    navAgent.speed = baseMoveSpeed * fleeSpeedMult;
+                    navAgent.speed = movementSpeed * fleeSpeedMult;
                 }
             }
         }
@@ -177,7 +177,7 @@ public class BurnbyQEnemyAI : EnemyBase
                 }
 
                 navAgent.destination = transform.position + (2 * dodgeDirection * transform.right); // Target position to the left or right of current position
-                navAgent.speed = baseMoveSpeed * DodgeSpeed; // Apply dodge speed
+                navAgent.speed = movementSpeed * DodgeSpeed; // Apply dodge speed
             }
             else // Don't dodge
             {
@@ -219,7 +219,7 @@ public class BurnbyQEnemyAI : EnemyBase
         }
 
         // Check if goal is within range to shoot
-        if (Vector3.Distance(transform.position, playerObj.transform.position) > baseAttackRange)
+        if (Vector3.Distance(transform.position, GetTarget().transform.position) > attackRange)
         {
             return false;
         }
@@ -238,10 +238,10 @@ public class BurnbyQEnemyAI : EnemyBase
         GameObject projectile = Instantiate(projectileObject, gunPosition.position, Quaternion.identity); // Create projectile
         projectile.GetComponent<Rigidbody>().AddForce(projDir * projectileSpeed, ForceMode.VelocityChange); // Apply directional force
 
-        projectile.GetComponent<ProjectileScript>().ProjectileDamage = baseAttack; // Set damage of projectile
+        projectile.GetComponent<ProjectileScript>().ProjectileDamage = attackDamage; // Set damage of projectile
         projectile.GetComponent<ProjectileScript>().SourceForProjectile = transform; // Set damage of projectile
 
-        curAttackCooldown = baseAttackCooldown; // Restart attack cooldown
+        curAttackCooldown = attackCooldown; // Restart attack cooldown
     }
 
 

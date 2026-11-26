@@ -5,73 +5,73 @@ using UnityEngine.AI;
 [RequireComponent(typeof(Rigidbody))]
 public class EnemyBase : MonoBehaviour, IKickable
 {
+    // Events
     public event Action<Vector3> OnKicked;
 
+    [Header("Component References")]
     protected Rigidbody rb;
     protected NavMeshAgent navAgent;
+    protected Health healthComponent;
 
 
-    public bool enemyKnockedBack;
-    public bool enemyStunned;
-    protected float knockbackTimer;
-
-    protected float baseAngularDamping;
-    protected float baseLinearDamping;
-
-    protected bool isGettingUp;
-    protected Vector3 targetGetupPosition;
-
-
-
-    private bool hasDetection = false;
-    /// <summary>
-    /// Check if enemy has been alerted to player presence
-    /// </summary>
-    public bool Alerted = false;
-
-
-    #region Enemy Attributes
-    public float baseMoveSpeed;
-    public float baseAttack;
-    public float baseAttackActivationDistance;
-    public float baseAttackRange;
-    public float baseAttackCooldown;
-    public float curAttackCooldown;
-
-
-    /// <summary>
-    /// Max angle for attack from centre
-    /// </summary>
-    public float baseAttackCone = 0.3f;
-
-    private float baseHealth = 60;
-
-    private bool canBeStunned;
-    public bool canBeKnockbacked = true;
-    #endregion Enemy Attributes
-
-    /// <summary>
-    /// Position of the enemy on start
-    /// </summary>
-    public Vector3 startPosition;
-
-
+    [Header("Object References")]
     /// <summary>
     /// Player Object
     /// </summary>
-    public GameObject playerObj;
+    private GameObject playerObj;
     /// <summary>
     /// Player camera object
     /// </summary>
     private GameObject mainCamObj;
 
 
+    [Header("Health Data")]
+    [SerializeField]
+    private float baseHealth = 60;
+
+
+    [Header("Attack Data")]
+    public float attackDamage;
+    public float attackDistance;
+    public float attackRange;
+    public float attackCooldown;
+    public float curAttackCooldown;
+    /// <summary>
+    /// Max angle for attack from centre
+    /// </summary>
+    public float attackConeRadius = 0.3f;
+
+
+    [Header("Movement Data")]
+    public float movementSpeed;
+    protected float baseAngularDamping;
+    protected float baseLinearDamping;
+    /// <summary>
+    /// Position of the enemy on start
+    /// </summary>
+    private Vector3 startingPosition;
+
+
+    [Header("Enemy Status")]
+    public bool canBeKnockbacked = true;
     /// <summary>
     /// Variable for checking if enemy is currently attacking
     /// </summary>
-    public bool isAttacking;
+    private bool isAttacking;
+    private bool enemyKnockedBack;
+    private bool enemyStunned;
+    protected float knockbackTimer;
+    protected bool isGettingUp;
+    protected Vector3 targetGetupPosition;
+    private bool hasDetection = false;
+    /// <summary>
+    /// Check if enemy has been alerted to player presence
+    /// </summary>
+    private bool Alerted = false;
+    private bool canBeStunned;
 
-    private Health healthComponent;
+
+
 
 
     public virtual void Start()
@@ -90,7 +90,7 @@ public class EnemyBase : MonoBehaviour, IKickable
 
         }
 
-        startPosition = transform.position;
+        startingPosition = transform.position;
 
         playerObj = GameObject.FindGameObjectWithTag(Constants.PlayerTag);
         mainCamObj = Camera.main.gameObject;
@@ -122,7 +122,7 @@ public class EnemyBase : MonoBehaviour, IKickable
 
     public virtual void UnalertedMovement()
     {
-        
+
     }
 
     public virtual void Movement()
@@ -253,13 +253,77 @@ public class EnemyBase : MonoBehaviour, IKickable
 
     #endregion Enemy Knockback
 
+    #region Enemy Detector
     /// <summary>
     /// Called when alerted
     /// </summary>
-    public  virtual void BecomeAlerted(bool state)
+    public virtual void BecomeAlerted(bool state)
     {
         Alerted = state;
     }
 
+    #endregion Enemy Detector
 
+    #region Get Methods
+
+    public GameObject GetTarget()
+    {
+        return playerObj;
+    }
+
+    public bool GetAttackingStatus()
+    {
+        return isAttacking;
+    }
+
+    public bool GetKnockedbackStatus()
+    {
+        return enemyKnockedBack;
+    }
+    public bool GetStunStatus()
+    {
+        return enemyStunned;
+    }
+
+    public bool GetAlertStatus()
+    {
+        return Alerted;
+    }
+
+    public Vector3 GetStartingPosition()
+    {
+        return startingPosition;
+    }
+
+    public GameObject GetMainCamera()
+    {
+        return mainCamObj;
+    }
+
+    /*
+
+
+    #region Enemy Attributes
+    public float baseMoveSpeed;
+    public float baseAttack;
+    public float baseAttackActivationDistance;
+    public float baseAttackRange;
+    public float baseAttackCooldown;
+    public float curAttackCooldown;
+    public float baseAttackCone = 0.3f;
+    private float baseHealth = 60;
+        */
+
+    #endregion Get Methods
+
+
+    #region Set Methods
+
+    public void SetAttackingStatus(bool attacking)
+    {
+        isAttacking = attacking;
+    }
+
+
+    #endregion Set Methods
 }
