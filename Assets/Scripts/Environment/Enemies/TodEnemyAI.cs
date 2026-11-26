@@ -45,14 +45,14 @@ public class TodEnemyAI : EnemyBase
 
     public override void Movement()
     {
-        MoveToTarget(playerObj.transform.position, isAttacking ? baseMoveSpeed / 16 : baseMoveSpeed); // Move to target
+        MoveToTarget(GetTarget().transform.position, GetAttackingStatus() ? movementSpeed / 16 : movementSpeed); // Move to target
     }
 
     public override void UnalertedMovement()
     {
-        if (Vector3.Distance(transform.position, startPosition) > 2)
+        if (Vector3.Distance(transform.position, GetStartingPosition()) > 2)
         {
-            MoveToTarget(startPosition, isAttacking ? baseMoveSpeed / 16 : baseMoveSpeed); // Move back to start position
+            MoveToTarget(GetStartingPosition(), GetAttackingStatus() ? movementSpeed / 16 : movementSpeed); // Move back to start position
         }
         else
         {
@@ -67,15 +67,15 @@ public class TodEnemyAI : EnemyBase
         curAttackCooldown -= Time.fixedDeltaTime;
 
         // Check if target within attacking distance
-        if (Vector3.Distance(transform.position, playerObj.transform.position) > baseAttackRange)
+        if (Vector3.Distance(transform.position, GetTarget().transform.position) > attackRange)
         {
             return false;
         }
 
         // Calculate angle between object forward and target
-        Vector3 direction = playerObj.transform.position - transform.position;
+        Vector3 direction = GetTarget().transform.position - transform.position;
         Quaternion toRotation = Quaternion.FromToRotation(transform.forward, direction);
-        if (toRotation.y > baseAttackCone || toRotation.y < -baseAttackCone)
+        if (toRotation.y > attackConeRadius || toRotation.y < -attackConeRadius)
         {
             return false;
         }
@@ -87,7 +87,7 @@ public class TodEnemyAI : EnemyBase
         }
 
         // Check if already attacking
-        if (isAttacking)
+        if (GetAttackingStatus())
         {
             return false;
         }
@@ -114,18 +114,18 @@ public class TodEnemyAI : EnemyBase
         base.Attack();
 
         KnockbackAI(Vector3.zero, 1, ForceMode.VelocityChange, false);
-        float distance = Vector3.Distance(playerObj.transform.position, transform.position);
-        Vector3 targetDir = (playerObj.transform.position - transform.position) + Vector3.up / 2 * distance;
+        float distance = Vector3.Distance(GetTarget().transform.position, transform.position);
+        Vector3 targetDir = (GetTarget().transform.position - transform.position) + Vector3.up / 2 * distance;
         GetComponent<Rigidbody>().AddForce(targetDir.normalized * Mathf.Clamp(distance * 2, 6, 8), ForceMode.VelocityChange);
 
-
+        // Doesnt set SetAttackingStatus() ???
     }
 
 
     public void MoveToTarget(Vector3 target, float aimedBaseSpeed)
     {
         navAgent.destination = target; // Set destination to goal's current position
-        if (isAttacking)
+        if (GetAttackingStatus())
         {
             navAgent.destination = (transform.position * 7 + target) / 8;
         }
@@ -150,7 +150,7 @@ public class TodEnemyAI : EnemyBase
 
 
         // Swap to alternative movement if close enough to target
-        if (Vector3.Distance(transform.position, target) < baseAttackActivationDistance)
+        if (Vector3.Distance(transform.position, target) < attackDistance)
         {
             nextToSpeed = Mathf.Min(nextToSpeed + 0.02f, 1); // Increase rate of turning 
             navAgent.speed = 0; // Stop movement
@@ -237,8 +237,8 @@ public class TodEnemyAI : EnemyBase
     {
         if (collision.transform.CompareTag("Player") && !hasHitPlayer)
         {
-            collision.transform.GetComponent<Health>().AddToHealth(-baseAttack);
-            playerObj.GetComponent<IDamageDirection>()?.DamagedFrom(transform.position);
+            collision.transform.GetComponent<Health>().AddToHealth(-attackDamage);
+            GetTarget().GetComponent<IDamageDirection>()?.DamagedFrom(transform.position);
             hasHitPlayer = true;
         }
 

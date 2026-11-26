@@ -8,14 +8,14 @@ public class RustcakeEnemyAI : EnemyBase
     private bool isCharging;
 
     [SerializeField]
-    private float maxChargeSpeed = 8;
+    private float maxDashSpeed = 8;
 
     [SerializeField]
-    private float chargeActivationTime = 1f;
+    private float dashActivationTime = 1f;
 
-    private float chargeCharge = 0;
+    private float dashCharge = 0;
 
-    private float currentChargeSpeed = 40;
+    private float currentdashSpeed = 70;
 
     /// <summary>
     /// Offset from the pivot point to start the raycast from
@@ -29,7 +29,7 @@ public class RustcakeEnemyAI : EnemyBase
 
     private float previousSpeed;
 
-    private float chargingMinTime = 0.1f;
+    private float dashMinTime = 0.1f;
     private float currentCharging = 0;
 
     [SerializeField]
@@ -53,23 +53,23 @@ public class RustcakeEnemyAI : EnemyBase
         else if (!navAgent.isActiveAndEnabled) { return; }
 
         // Movement
-        if (Alerted)
+        if (GetAlertStatus())
         {
-            MoveToTarget(playerObj.transform.position, true);
+            MoveToTarget(GetTarget().transform.position, true);
 
         }
         else
         {
-            if (Vector3.Distance(transform.position, startPosition) > 2)
+            if (Vector3.Distance(transform.position, GetStartingPosition()) > 2)
             {
-                MoveToTarget(startPosition, false); // Move back to start position
+                MoveToTarget(GetStartingPosition(), false); // Move back to start position
             }
             else
             {
                 RotateWheels(0, 0);
             }
 
-            MoveToTarget(startPosition, false);
+            MoveToTarget(GetStartingPosition(), false);
             return;
         }
 
@@ -88,7 +88,7 @@ public class RustcakeEnemyAI : EnemyBase
 
         if (!persuing)
         {
-            navAgent.speed = baseMoveSpeed;
+            navAgent.speed = movementSpeed;
             navAgent.angularSpeed = 80;
 
             //oldRotation = transform.rotation.eulerAngles; // Save old angle
@@ -101,7 +101,7 @@ public class RustcakeEnemyAI : EnemyBase
             switch (detectedTarget)
             {
                 case 0:
-                    navAgent.speed = baseMoveSpeed;
+                    navAgent.speed = movementSpeed;
                     navAgent.angularSpeed = 80;
                     break;
                 case 1:
@@ -118,7 +118,7 @@ public class RustcakeEnemyAI : EnemyBase
         }
         else
         {
-            navAgent.speed = baseMoveSpeed;
+            navAgent.speed = movementSpeed;
             navAgent.angularSpeed = 80;
         }
 
@@ -140,33 +140,33 @@ public class RustcakeEnemyAI : EnemyBase
 
                 if (hit.rigidbody.CompareTag(Constants.PlayerTag)) // If object found is player
                 {
-                    chargeCharge += Time.fixedDeltaTime;
+                    dashCharge += Time.fixedDeltaTime;
                     return 2;
                 }
                 else
                 {
-                    chargeCharge = Mathf.Max(0, chargeCharge - Time.fixedDeltaTime * 2);
+                    dashCharge = Mathf.Max(0, dashCharge - Time.fixedDeltaTime * 2);
                 }
 
             }
             else
             {
-                chargeCharge = Mathf.Max(0, chargeCharge - Time.fixedDeltaTime * 2);
+                dashCharge = Mathf.Max(0, dashCharge - Time.fixedDeltaTime * 2);
             }
 
-            Physics.SphereCast(transform.position + viewPointOffset, 0.75f, (playerObj.transform.position - (transform.position + viewPointOffset)).normalized, out hit, 12, obstacles);
+            Physics.SphereCast(transform.position + viewPointOffset, 0.75f, (GetTarget().transform.position - (transform.position + viewPointOffset)).normalized, out hit, 12, obstacles);
             if (hit.rigidbody != null) // Make sure something was hit before continuing
             {
                 if (hit.rigidbody.CompareTag(Constants.PlayerTag)) // If object found is player
                 {
-                    chargeCharge = Mathf.Max(0, chargeCharge - Time.fixedDeltaTime * 2);
+                    dashCharge = Mathf.Max(0, dashCharge - Time.fixedDeltaTime * 2);
                     return 1;
                 }
             }
 
         }
 
-        chargeCharge = Mathf.Max(0, chargeCharge - Time.fixedDeltaTime * 2);
+        dashCharge = Mathf.Max(0, dashCharge - Time.fixedDeltaTime * 2);
         return 0;
 
     }
@@ -178,16 +178,16 @@ public class RustcakeEnemyAI : EnemyBase
 
         currentCharging += Time.deltaTime;
 
-        if (rb.linearVelocity.magnitude < 0.5f && currentCharging < chargingMinTime) { return; }
+        if (rb.linearVelocity.magnitude < 0.5f && currentCharging < dashMinTime) { return; }
 
         if (rb.linearVelocity.magnitude > 2)
         {
-            targetDir = new Vector3(playerObj.transform.position.x, transform.position.y, playerObj.transform.position.z) - transform.position; // Get target angle to turn towards
+            targetDir = new Vector3(GetTarget().transform.position.x, transform.position.y, GetTarget().transform.position.z) - transform.position; // Get target angle to turn towards
             newDir = Vector3.RotateTowards(transform.forward, targetDir, 0.008f, 0.0f); // Calculate next angle
             transform.rotation = Quaternion.LookRotation(newDir); // Apply rotation
         }
 
-        Vector3 targetVel = transform.forward * currentChargeSpeed;
+        Vector3 targetVel = transform.forward * currentdashSpeed;
         rb.linearVelocity = new Vector3(targetVel.x, rb.linearVelocity.y, targetVel.z);
 
     }
@@ -207,7 +207,7 @@ public class RustcakeEnemyAI : EnemyBase
         }
         else if (collision.transform.GetComponent<Health>())
         {
-            collision.transform.GetComponent<Health>().AddToHealth(baseAttack);
+            collision.transform.GetComponent<Health>().AddToHealth(attackDamage);
             collision.transform.GetComponent<IDamageDirection>()?.DamagedFrom(transform.position);
         }
         else
@@ -230,16 +230,16 @@ public class RustcakeEnemyAI : EnemyBase
         rb.angularDamping = 100;
         rb.linearDamping = 0;
         rb.linearVelocity = Vector3.zero;
-        currentChargeSpeed = maxChargeSpeed / 4;
+        currentdashSpeed = maxDashSpeed / 4;
 
         yield return new WaitForSeconds(0.1f);
 
-        while (currentChargeSpeed < maxChargeSpeed)
+        while (currentdashSpeed < maxDashSpeed)
         {
             totalChargeTime += 0.1f;
             if (totalChargeTime > 0.5f)
             {
-                currentChargeSpeed = Mathf.Min(currentChargeSpeed + 0.3f, maxChargeSpeed);
+                currentdashSpeed = Mathf.Min(currentdashSpeed + 0.3f, maxDashSpeed);
 
             }
             yield return new WaitForSeconds(0.01f);
@@ -248,12 +248,12 @@ public class RustcakeEnemyAI : EnemyBase
         yield return new WaitForSeconds(0.3f);
 
         totalChargeTime = 0;
-        while (currentChargeSpeed > 0)
+        while (currentdashSpeed > 0)
         {
             totalChargeTime += 0.1f;
             if (totalChargeTime > 0.5f)
             {
-                currentChargeSpeed = Mathf.Max(currentChargeSpeed - 0.3f, 0);
+                currentdashSpeed = Mathf.Max(currentdashSpeed - 0.3f, 0);
 
             }
             yield return new WaitForSeconds(0.01f);
@@ -276,7 +276,7 @@ public class RustcakeEnemyAI : EnemyBase
             rb.angularDamping = 15;
             rb.linearDamping = 0; //rb.linearDamping = 20;
             rb.linearVelocity = -transform.up;
-            chargeCharge = 0;
+            dashCharge = 0;
             currentCharging = 0;
             SetStunStatus(true, stunTime);
         }
@@ -296,7 +296,12 @@ public class RustcakeEnemyAI : EnemyBase
 
     public override bool CheckAttackViability()
     {
-        if (chargeCharge < chargeActivationTime)
+        if (dashCharge < dashActivationTime)
+        {
+            return false;
+        }
+
+        if (isCharging)
         {
             return false;
         }
@@ -328,7 +333,8 @@ public class RustcakeEnemyAI : EnemyBase
 
     public override void Attack()
     {
-        base.Attack();
+        StartCoroutine(ChargeAtTarget());
+        //base.Attack();
     }
 
 

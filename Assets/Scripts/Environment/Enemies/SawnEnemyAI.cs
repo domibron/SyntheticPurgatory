@@ -35,14 +35,14 @@ public class SawnEnemyAI : EnemyBase
 
     public override void Movement()
     {
-        MoveToTarget(playerObj.transform.position, isAttacking ? baseMoveSpeed / 16 : baseMoveSpeed); // Move to target
+        MoveToTarget(GetTarget().transform.position, GetAttackingStatus() ? movementSpeed / 16 : movementSpeed); // Move to target
     }
 
     public override void UnalertedMovement()
     {
-        if (Vector3.Distance(transform.position, startPosition) > 2)
+        if (Vector3.Distance(transform.position, GetStartingPosition()) > 2)
         {
-            MoveToTarget(startPosition, isAttacking ? baseMoveSpeed / 16 : baseMoveSpeed); // Move back to start position
+            MoveToTarget(GetStartingPosition(), GetAttackingStatus() ? movementSpeed / 16 : movementSpeed); // Move back to start position
         }
         else
         {
@@ -57,16 +57,16 @@ public class SawnEnemyAI : EnemyBase
         curAttackCooldown -= Time.fixedDeltaTime;
 
         // Check if target within attacking distance
-        if (Vector3.Distance(transform.position, playerObj.transform.position) > baseAttackRange)
+        if (Vector3.Distance(transform.position, GetTarget().transform.position) > attackRange)
         {
             return false;
         }
         print("1 within attacking");
 
         // Calculate angle between object forward and target
-        Vector3 direction = playerObj.transform.position - transform.position;
+        Vector3 direction = GetTarget().transform.position - transform.position;
         Quaternion toRotation = Quaternion.FromToRotation(transform.forward, direction);
-        if (toRotation.y > baseAttackCone || toRotation.y < -baseAttackCone)
+        if (toRotation.y > attackConeRadius || toRotation.y < -attackConeRadius)
         {
             return false;
         }
@@ -80,7 +80,7 @@ public class SawnEnemyAI : EnemyBase
 
         print("3 cooldown");
         // Check if already attacking
-        if (isAttacking)
+        if (GetAttackingStatus())
         {
             return false;
         }
@@ -96,10 +96,10 @@ public class SawnEnemyAI : EnemyBase
         base.Attack();
 
         Health healthscript;
-        if (healthscript = playerObj.gameObject.GetComponent<Health>()) // Attack object if it has the health script attached
+        if (healthscript = GetTarget().gameObject.GetComponent<Health>()) // Attack object if it has the health script attached
         {
             if (animator) animator.SetTrigger("Attack");
-            isAttacking = true;
+            SetAttackingStatus(true);
         }
 
     }
@@ -110,18 +110,18 @@ public class SawnEnemyAI : EnemyBase
         print("ds");
         if (endOfAttacks)
         {
-            curAttackCooldown = baseAttackCooldown; // Reset attack cooldown
-            isAttacking = false;
+            curAttackCooldown = attackCooldown; // Reset attack cooldown
+            SetAttackingStatus(false);
             return;
         }
 
         Collider[] hits = Physics.OverlapBox(transform.position + transform.forward, new Vector3(0.5f, 1.3f, 0.7f), Quaternion.identity);
         foreach (Collider hit in hits)
         {
-            if (hit.gameObject == playerObj)
+            if (hit.gameObject == GetTarget())
             {
-                playerObj.GetComponent<Health>().AddToHealth(-baseAttack);
-                playerObj.GetComponent<IDamageDirection>()?.DamagedFrom(transform.position);
+                GetTarget().GetComponent<Health>().AddToHealth(-attackDamage);
+                GetTarget().GetComponent<IDamageDirection>()?.DamagedFrom(transform.position);
             }
         }
 
@@ -134,7 +134,7 @@ public class SawnEnemyAI : EnemyBase
     public void MoveToTarget(Vector3 target, float aimedBaseSpeed)
     {
         navAgent.destination = target; // Set destination to goal's current position
-        if (isAttacking)
+        if (GetAttackingStatus())
         {
             navAgent.destination = (transform.position * 7 + target) / 8;
         }
@@ -159,7 +159,7 @@ public class SawnEnemyAI : EnemyBase
 
 
         // Swap to alternative movement if close enough to target
-        if (Vector3.Distance(transform.position, target) < baseAttackActivationDistance)
+        if (Vector3.Distance(transform.position, target) < attackDistance)
         {
             nextToSpeed = Mathf.Min(nextToSpeed + 0.02f, 1); // Increase rate of turning 
             navAgent.speed = 0; // Stop movement
