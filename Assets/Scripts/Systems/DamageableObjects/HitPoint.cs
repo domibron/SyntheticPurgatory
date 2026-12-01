@@ -40,12 +40,7 @@ public class HitPoint : MonoBehaviour, IDamageable
         // should be through the health system.
         if (floatingTextSystem != null)
         {
-            floatingTextSystem.SpawnText(Mathf.Abs(context.Damage).ToString("F0"), hitPointsData.GetGradient(hitPointType, context.IsCritical), 3, -10, context.Source);
-
-            if (context.IsCritical)
-            {
-                floatingTextSystem.SpawnText("Critical", hitPointsData.GetGradient(hitPointType, context.IsCritical), 3, -10, context.Source);
-            }
+            floatingTextSystem.SpawnText(Mathf.Abs(context.Damage).ToString("F0") + (context.IsCritical ? "\nCritical" : ""), hitPointsData.GetGradient(hitPointType, context.IsCritical), 3, -10, context.Source);
         }
     }
 }

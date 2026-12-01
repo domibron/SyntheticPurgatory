@@ -34,7 +34,7 @@ public class PlayerMovement : MonoBehaviour
     #region Non changing
 
     /// <summary>
-    /// ALl the layers that the player can run and jump on.
+    /// All the layers that the player can run and jump on.
     /// </summary>
     [SerializeField]
     LayerMask m_groundLayer = Physics.AllLayers;
@@ -306,28 +306,28 @@ public class PlayerMovement : MonoBehaviour
     #region Movement Related
 
 
-    [StatAssignable("RunSpeed")]
+    [StatAssignable(nameof(PlayerStats.RunSpeed))]
     float m_maxSprintSpeed = 8;
 
-    [StatAssignable("WalkSpeed")]
+    [StatAssignable(nameof(PlayerStats.WalkSpeed))]
     float m_maxWalkSpeed = 5;
 
-    [StatAssignable("WalkAccelRate")]
+    [StatAssignable(nameof(PlayerStats.WalkAccelRate))]
     float m_walkAccelRate = 0.2f;
 
-    [StatAssignable("RunAccelRate")]
+    [StatAssignable(nameof(PlayerStats.RunAccelRate))]
     float m_sprintAccelRate = 0.2f;
 
-    [StatAssignable("AirAccelRate")]
+    [StatAssignable(nameof(PlayerStats.AirAccelRate))]
     float m_airAccelRate = 0.5f;
 
-    [StatAssignable("JumpHeight")]
+    [StatAssignable(nameof(PlayerStats.JumpHeight))]
     float m_jumpHeight = 2f;
 
-    [StatAssignable("JumpHeight")]
+    [StatAssignable(nameof(PlayerStats.SlideForce))]
     float m_slideForce = 5f;
 
-    [StatAssignable("SlideFriction")]
+    [StatAssignable(nameof(PlayerStats.SlideFriction))]
     float m_slideFriction = 0.5f;
 
     #endregion
@@ -1024,10 +1024,12 @@ public class PlayerMovement : MonoBehaviour
         // Stops over speed.
         if (currentVel.magnitude > maxSpeed) calculatedAccel *= currentVel.magnitude / maxSpeed;
 
+        const float percentToCapNear = 0.05f;
+
         // reduces the overall needed accel to reach target speed.
-        if (neededChange.magnitude < calculatedAccel * 0.05f)
+        if (neededChange.magnitude < calculatedAccel * percentToCapNear)
         {
-            calculatedAccel *= neededChange.magnitude / (calculatedAccel * 0.05f);
+            calculatedAccel *= neededChange.magnitude / (calculatedAccel * percentToCapNear);
         }
 
 
@@ -1053,9 +1055,18 @@ public class PlayerMovement : MonoBehaviour
         }
         else if (!m_isCrouchKeyDown && m_isCrouched)
         {
-            // Uncrouching. Aditional check to see if the player will fit.
-            if (!Physics.SphereCast(GetWorldFeetPos() + (Vector3.up * (m_defaultRadius + 0.05f)), m_defaultRadius - 0.01f, Vector3.up, out RaycastHit info,
-                m_defaultHeight - ((m_defaultRadius + 0.05f) * 2f), m_groundLayer, QueryTriggerInteraction.Ignore))
+            //return transform.position - (transform.up * GetHalfHeight());
+            const float buffer = 0.01f;
+
+            // Uncrouching. Additional check to see if the player will fit.
+            if (!Physics.SphereCast(
+                GetWorldFeetPos() + (Vector3.up * (m_defaultRadius + buffer)),
+                m_defaultRadius - buffer,
+                Vector3.up,
+                out _,
+                m_defaultHeight - ((m_defaultRadius * 2f) + buffer),
+                m_groundLayer,
+                QueryTriggerInteraction.Ignore))
             {
                 m_isCrouched = false;
 
@@ -1168,6 +1179,9 @@ public class PlayerMovement : MonoBehaviour
         // Amount of all valid hits in the buffer.
         int count = Physics.SphereCastNonAlloc(GetWorldFeetPos() + (Vector3.up * (m_col.radius + 0.01f)), GetNearMaxRadius(), Vector3.down, hitsBuffer,
             k_range, m_groundLayer, QueryTriggerInteraction.Ignore);
+
+        // TODO: sphere cast does not get the correct normal. Only direction to hit point.
+        // Should sample each point manually with raycasts.
 
         // Does the magic math for the average for the ground.
         if (count > 0)
@@ -1432,11 +1446,11 @@ public class PlayerMovement : MonoBehaviour
     /// <param name="stats">The stats to read from.</param>
     public void UpdateVariablesWithStats(PlayerStats stats)
     {
-        if (stats == null)
+        if (stats is null)
         {
-            Debug.LogError("No player stats! Using default values in script values!");
-            // stats = new PlayerStats();
-            return;
+            Debug.LogError("No player stats! Using default values!");
+            stats = new PlayerStats();
+            // return;
         }
 
         stats.ApplyStats(this);
@@ -1457,10 +1471,6 @@ public class PlayerMovement : MonoBehaviour
 
         // groundFriction = stats.GroundFriction;
         // airFriction = stats.AirFriction;
-
-
-
-        Debug.LogWarning("Player stats have not been implemented onto the player!");
     }
 
     #endregion

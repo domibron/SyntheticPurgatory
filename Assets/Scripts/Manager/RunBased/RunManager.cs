@@ -205,7 +205,7 @@ public class RunManager : MonoBehaviour
         else if (inDungeon && currentTime <= 0 && !isPaused)
         {
             isPaused = true;
-            PlayerRefFetcher.Instance?.GetPlayerRef()?.GetComponent<PlayerDeath>()?.OnPlayerDeath();
+            PlayerRefFetcher.Instance?.GetComponent<PlayerDeath>()?.OnPlayerDeath();
         }
     }
 
