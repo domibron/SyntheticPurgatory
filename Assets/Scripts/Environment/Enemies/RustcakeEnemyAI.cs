@@ -23,10 +23,6 @@ public class RustcakeEnemyAI : EnemyBase
     [SerializeField]
     private Vector3 viewPointOffset;
 
-    // private float turnReductionMult = 1;
-
-    //private float regularTurnSpeed = 60;
-
     private float previousSpeed;
 
     private float dashMinTime = 0.1f;

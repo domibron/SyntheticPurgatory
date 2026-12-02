@@ -107,7 +107,6 @@ public class SawnEnemyAI : EnemyBase
 
     public void AttemptAttack(bool endOfAttacks)
     {
-        print("ds");
         if (endOfAttacks)
         {
             curAttackCooldown = attackCooldown; // Reset attack cooldown
