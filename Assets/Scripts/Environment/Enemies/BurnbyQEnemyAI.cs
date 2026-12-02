@@ -87,10 +87,6 @@ public class BurnbyQEnemyAI : EnemyBase
     //[SerializeField]
     //private float attackCooldown = 1.5f;
     /// <summary>
-    /// Current Cooldown of attack
-    /// </summary>
-    //private float curAttackCooldown = 0;
-    /// <summary>
     /// Speed applied to projectile
     /// </summary>
     [SerializeField]
