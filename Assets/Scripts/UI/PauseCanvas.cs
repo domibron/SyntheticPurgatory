@@ -215,9 +215,16 @@ public class PauseCanvas : MonoBehaviour
     {
         if (settingsCloseBuffer) { return; } // Avoid switching if settings were just closed
 
-        if (settingsCanvasCollection.gameObject.activeSelf) // Do not allow switching if settings are open
+        if (settingsCanvasCollection != null)
         {
-            return;
+            if (settingsCanvasCollection.gameObject.activeSelf) // Do not allow switching if settings are open
+            {
+                return;
+            }
+        }
+        else
+        {
+            Debug.LogError("Settings canvas is missing! Please assign!");
         }
 
         if (deathCanvasCollection.gameObject.activeSelf || endStateCanvasCollection.gameObject.activeSelf) // Don't allow player to open pause menu when on death/end screen

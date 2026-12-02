@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using TMPro;
+using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,6 +10,7 @@ public class PlayerHUD : MonoBehaviour
     private GameObject playerObject;
 
     private PlayerCombat playerCombat;
+    private PlayerMovement playerMovement;
     private Health playerHealth;
 
     RunManager gameManager;
@@ -39,6 +41,16 @@ public class PlayerHUD : MonoBehaviour
 
     [SerializeField]
     private TMP_Text currentTimeText;
+
+    [SerializeField]
+    private Image m_staminaLImage;
+
+    [SerializeField]
+    private Image m_staminaRImage;
+
+    private float m_staminaFlashTime = 0f;
+    private float m_staminaReturnTime = 0f;
+
 
     [SerializeField]
     private Image damageVignette;
@@ -96,6 +108,7 @@ public class PlayerHUD : MonoBehaviour
 
         playerObject = PlayerRefFetcher.Instance.gameObject;
         playerCombat = playerObject.GetComponent<PlayerCombat>();
+        playerMovement = playerObject.GetComponent<PlayerMovement>();
         playerHealth = playerObject.GetComponent<Health>();
         playerHealth.HealthUpdated += OnHealthChanged;
 
@@ -117,6 +130,8 @@ public class PlayerHUD : MonoBehaviour
         healthBarImage.fillAmount = playerHealth.GetHealthNormalized();
         currentValue = 1;
         targetValue = 1;
+
+        m_staminaReturnTime = 1;
 
         IsVisible = true;
     }
@@ -177,6 +192,25 @@ public class PlayerHUD : MonoBehaviour
 
         healthBarImage.fillAmount = Mathf.Lerp(healthBarImage.fillAmount, playerHealth.GetHealthNormalized(), healthBarSmoothing * Time.deltaTime);
 
+
+        SetStamina(playerMovement.GetStamina());
+
+        const float k_flashSpeed = 3f;
+
+        if (playerMovement.IsWaitingForMinStamina())
+        {
+            m_staminaFlashTime += Time.deltaTime * k_flashSpeed;
+
+            float calc = (Mathf.Cos(m_staminaFlashTime * Mathf.PI * 2f) + 1f) / 2f;
+            SetStaminaAlpha(calc);
+            m_staminaReturnTime = calc;
+        }
+        else
+        {
+            if (m_staminaReturnTime < 1) m_staminaReturnTime += Time.deltaTime * k_flashSpeed;
+            SetStaminaAlpha(m_staminaReturnTime);
+            m_staminaFlashTime = (m_staminaReturnTime * 2f) - 1f;
+        }
 
 
         if (playerDied) { return; }
@@ -321,5 +355,21 @@ public class PlayerHUD : MonoBehaviour
         {
             heldScrapText.color = Color.black;
         }
+    }
+
+    private void SetStamina(float value)
+    {
+        value = Mathf.Clamp01(value);
+
+        m_staminaLImage.fillAmount = value;
+        m_staminaRImage.fillAmount = value;
+    }
+
+    private void SetStaminaAlpha(float value)
+    {
+        value = Mathf.Clamp01(value);
+
+        m_staminaLImage.color = new Color(m_staminaLImage.color.r, m_staminaLImage.color.g, m_staminaLImage.color.b, value);
+        m_staminaRImage.color = new Color(m_staminaRImage.color.r, m_staminaRImage.color.g, m_staminaRImage.color.b, value);
     }
 }

@@ -19,7 +19,7 @@ using UnityEngine.Serialization;
 //     Weekend = Saturday | Sunday,
 // }
 
-// TODO: seperate the camera controller from the movement.
+// TODO: separate the camera controller from the movement.
 
 /// <summary>
 /// The player movement and camera controller.
@@ -56,7 +56,7 @@ public class PlayerMovement : MonoBehaviour
     Rigidbody m_rb;
 
     /// <summary>
-    /// The moveable camera object that is moved seperately from the player.
+    /// The moveable camera object that is moved separately from the player.
     /// <br></br>The camera is still a child of the player.
     /// </summary>
     [SerializeField, FormerlySerializedAs("m_cameraTarget")]
@@ -92,12 +92,12 @@ public class PlayerMovement : MonoBehaviour
 
 
     /// <summary>
-    /// The angle threashold before the surface is considered steep.
+    /// The angle threshold before the surface is considered steep.
     /// </summary>
     const float k_slopeToSteepSlopeThreshold = 50;
 
     /// <summary>
-    /// The angle threshold before the surgace is considered a slight slope.
+    /// The angle threshold before the surface is considered a slight slope.
     /// </summary>
     const float k_floorToSlopeThreshold = 1;
 
@@ -139,7 +139,7 @@ public class PlayerMovement : MonoBehaviour
     const float k_mouseSensitivityMult = 0.01f;
 
     /// <summary>
-    /// The multiplier to sensitivity to incease the base sensitivity. 
+    /// The multiplier to sensitivity to increase the base sensitivity. 
     /// </summary>
     const float k_gamepadSensitivityMult = 10f;
 
@@ -177,6 +177,9 @@ public class PlayerMovement : MonoBehaviour
     /// The normal up vector for a perfectly level ground.
     /// </summary>
     Vector3 m_groundNormalAverage = Vector3.up;
+
+    [ReadOnly]
+    float m_groundAngle = 0f;
 
     /// <summary>
     /// Is the player grounded.
@@ -220,6 +223,8 @@ public class PlayerMovement : MonoBehaviour
     }
 
     SlopeState m_currentSlopeState = SlopeState.FlatGround;
+
+    SlopeState m_unconfirmedSlopeState = SlopeState.FlatGround;
 
     // Was going to use a timer to reset the ground detection to prevent the player from 
     // being stuck in a floating / sliding state.
@@ -284,7 +289,7 @@ public class PlayerMovement : MonoBehaviour
 
     float m_fovAccelLerp = 0f;
     float m_fovMaxSpeedLerp = 0f;
-    float m_vertFovSmoohing = 0f;
+    float m_vertFovSmoothing = 0f;
 
     Vector3 m_cameraPosWorld = Vector3.zero;
     Vector3 m_cameraAdditionalOffset = Vector3.zero;
@@ -329,6 +334,19 @@ public class PlayerMovement : MonoBehaviour
 
     [StatAssignable(nameof(PlayerStats.SlideFriction))]
     float m_slideFriction = 0.5f;
+
+    float m_stamina = 1;
+
+    float m_totalStaminaDuration = 10f;
+
+    float m_staminaRecoveryTime = 13f;
+
+    float m_minStaminaBeforeAllowSprintAgain = 0.5f;
+
+    bool m_isWaitingForStamina = false;
+
+    float m_slideBoostStaminaCost = 0.1f;
+
 
     #endregion
 
@@ -417,6 +435,33 @@ public class PlayerMovement : MonoBehaviour
 
 
 
+        // ============
+        //   Stamina.
+        // ============
+
+        if (m_stamina <= 0)
+        {
+            m_isWaitingForStamina = true;
+        }
+
+        if (m_isSprinting && m_stamina > 0)
+        {
+            m_stamina -= Time.deltaTime * (1 / m_totalStaminaDuration);
+        }
+        else if (!m_isSprinting && m_stamina < 1)
+        {
+            m_stamina += Time.deltaTime * (1 / m_staminaRecoveryTime);
+
+            if (m_stamina >= m_minStaminaBeforeAllowSprintAgain)
+            {
+                m_isWaitingForStamina = false;
+            }
+        }
+
+        m_stamina = Mathf.Clamp01(m_stamina);
+
+
+
         // ===========================
         //   Late Grounded Updating.
         // ===========================
@@ -443,12 +488,12 @@ public class PlayerMovement : MonoBehaviour
         // ====================
         //   Camera Movement.
         // ====================
-        // Camera target positon in world with smoothing.
+        // Camera target position in world with smoothing.
         m_cameraPosWorld = Vector3.Lerp(m_cameraPosWorld, m_cameraTarget.position, 30f * Time.deltaTime);
 
 
         // Head bobbing.
-        // Smooth out velocity for bobing.
+        // Smooth out velocity for bobbing.
         m_linearVelMagLerp = Mathf.Lerp(m_linearVelMagLerp, m_linearVel.magnitude, 10f * Time.deltaTime);
 
         // Head bob time.
@@ -501,10 +546,10 @@ public class PlayerMovement : MonoBehaviour
         const float k_bankAngleMax = 1f;
 
         // Camera vert fov smoothing.
-        m_vertFovSmoohing = Mathf.Lerp(m_vertFovSmoohing, Vector3.Dot(m_orientation.up.normalized, m_rb.linearVelocity) * (m_lateGrounded ? 0f : 1f), 5 * Time.deltaTime);
+        m_vertFovSmoothing = Mathf.Lerp(m_vertFovSmoothing, Vector3.Dot(m_orientation.up.normalized, m_rb.linearVelocity) * (m_lateGrounded ? 0f : 1f), 5 * Time.deltaTime);
 
         // Combine all movement fov effects.
-        m_cameraMovementRot = new Vector3(Vector3.Dot(-m_orientation.forward.normalized, m_rb.linearVelocity) + m_vertFovSmoohing, 0,
+        m_cameraMovementRot = new Vector3(Vector3.Dot(-m_orientation.forward.normalized, m_rb.linearVelocity) + m_vertFovSmoothing, 0,
             Vector3.Dot(-m_orientation.right.normalized, m_rb.linearVelocity)) / m_maxSprintSpeed * k_bankAngleMax;
 
         // Apply all rotations together.
@@ -544,7 +589,7 @@ public class PlayerMovement : MonoBehaviour
         // TODO: fix issue where camera punts down when going down slopes fast.
         if (!m_lateGrounded && CheckIsGrounded() && m_verticalVel.y < -5f && m_currentSlopeState != SlopeState.SteepSlope)
         {
-            m_lateGrounded = CheckIsGrounded(); // ! Terrible decision to update lategrounded like this.
+            m_lateGrounded = CheckIsGrounded(); // ! Terrible decision to update late grounded like this.
 
             PuntCameraDown(Mathf.Clamp(Mathf.Abs(m_verticalVel.y) - 5f, 1f, 4f));
             m_landAS.Play();
@@ -555,7 +600,10 @@ public class PlayerMovement : MonoBehaviour
         // ======================
         //   IsGrounded Update.
         // ======================
-        IsGrounded = CheckIsGrounded();
+        if (CheckIsGrounded() != IsGrounded)
+        {
+            IsGrounded = CheckIsGrounded();
+        }
 
 
 
@@ -563,10 +611,15 @@ public class PlayerMovement : MonoBehaviour
         //   Slope Update.
         // =================
         Vector3 groundNormalSample = SampleGroundNormal();
+
+        m_unconfirmedSlopeState = UpdateSlopeState(groundNormalSample);
+
         if (IsGrounded && groundNormalSample != Vector3.zero)
         {
             m_groundNormalAverage = groundNormalSample;
-            UpdateSlopeState(m_groundNormalAverage);
+            m_groundAngle = Vector3.Angle(Vector3.up, m_groundNormalAverage);
+
+            m_currentSlopeState = m_unconfirmedSlopeState;
         }
 
 
@@ -609,7 +662,7 @@ public class PlayerMovement : MonoBehaviour
     void OnCollisionEnter(Collision collision)
     {
         // Force is collision.impulse / Time.fixedDeltaTime.
-        // Impuse is collision.impulse.
+        // Impulse is collision.impulse.
 
         // Above head hitting.
         if (m_verticalVel.y > 0 && (m_verticalVel.y + collision.impulse.y) < m_verticalVel.y)
@@ -667,7 +720,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
 
-        // Sensitibity choice.
+        // Sensitivity choice.
         bool useMouseLook = true;
         bool invertYLook = false;
         float xSense = 7f * k_mouseSensitivityMult;
@@ -802,7 +855,7 @@ public class PlayerMovement : MonoBehaviour
         // =====================
         // ? Isn't this just input handling?
         // Technically, no. Assigning variables based on states.
-        if (m_isSprintKeyDown && IsGrounded && !m_isCrouched)
+        if (m_isSprintKeyDown && IsGrounded && !m_isCrouched && m_stamina > 0 && !m_isWaitingForStamina)
         {
             m_isSprinting = true;
 
@@ -825,9 +878,11 @@ public class PlayerMovement : MonoBehaviour
         // ===================
         //   Sliding Boost and.
         // ===================
-        if (m_isSprintKeyDown && m_isCrouched && IsGrounded && !m_wasSlideBootApplied)
+        if (m_isSprintKeyDown && m_isCrouched && IsGrounded && !m_wasSlideBootApplied && m_stamina >= m_slideBoostStaminaCost)
         {
             m_wasSlideBootApplied = true;
+
+            m_stamina -= m_slideBoostStaminaCost;
 
             // Very abusable.
             m_linearVel += m_inputWishDirWorld.normalized * m_slideForce;
@@ -882,30 +937,39 @@ public class PlayerMovement : MonoBehaviour
                 // ==========================
                 //   Slight Slope Movement.
                 // ==========================
+
+                // Apply linear vel to slope normal on land if possible.
+
                 if (m_linearVel.magnitude > targetSpeed)
                 {
                     // Overspeed from target speed.
                     Vector3 normalChange = -m_linearVel * deAccel * Time.fixedDeltaTime;
 
-                    normalChange = Vector3.ProjectOnPlane(normalChange, m_groundNormalAverage);
+                    // normalChange = Vector3.ProjectOnPlane(normalChange, m_groundNormalAverage);
 
                     if (m_verticalVel.y < 0)
-                        normalChange += new Vector3(0, -m_verticalVel.y, 0);
+                    {
+                        // normalChange += new Vector3(0, -m_verticalVel.y, 0);
+                        m_verticalVel += new Vector3(0, -m_verticalVel.y, 0);
+                    }
 
                     m_linearVel += normalChange;
+
                 }
                 else
                 {
                     // Normal accel towards target speed.
-                    Vector3 normalChange = ((m_inputWishDirWorld.normalized * targetSpeed) - m_linearVel) * (m_inputWishDirWorld.magnitude < 0.1f ? deAccel : accel)
+                    Vector3 normalChange = (Vector3.ProjectOnPlane(m_inputWishDirWorld.normalized * targetSpeed, m_groundNormalAverage) - m_linearVel) * (m_inputWishDirWorld.magnitude < 0.1f ? deAccel : accel)
                         * Time.fixedDeltaTime;
 
-                    normalChange = Vector3.ProjectOnPlane(normalChange, m_groundNormalAverage);
-
                     if (m_verticalVel.y < 0)
-                        normalChange += new Vector3(0, -m_verticalVel.y, 0);
+                    {
+                        // normalChange += new Vector3(0, -m_verticalVel.y, 0);
+                        m_verticalVel += new Vector3(0, -m_verticalVel.y, 0);
+                    }
 
                     m_linearVel += normalChange;
+
                 }
             }
             else
@@ -1089,7 +1153,7 @@ public class PlayerMovement : MonoBehaviour
     /// </summary>
     /// <param name="currentVel">The current velocity (specifically vertical velocity).</param>
     /// <param name="jumpHeight">The desired height for the player to jump to.</param>
-    /// <param name="gravityVector">The gravity force being appied to the player.</param>
+    /// <param name="gravityVector">The gravity force being applied to the player.</param>
     /// <returns>The velocity to apply to the player to get the desired jump.</returns>
     private Vector3 GetJumpVector(Vector3 currentVel, float jumpHeight, Vector3 gravityVector)
     {
@@ -1155,7 +1219,7 @@ public class PlayerMovement : MonoBehaviour
     /// <returns>True if there is ground below the player.</returns>
     private bool CheckIsGrounded()
     {
-        float rad = GetNearMaxRadius();
+        float rad = GetNearRadius();
 
         // Debug.DrawLine(GetWorldFeetPos(), GetWorldFeetPos() + Vector3.forward, Color.brown);
 
@@ -1169,35 +1233,55 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 SampleGroundNormal()
     {
         // ? Possible parameters to be moved.
-        const float k_range = 0.2f;
-        const int k_groundAverageSampleSize = 10;
+        // No. Best to keep here for now.
+        const float k_range = 1f;
+        const int k_groundAverageSampleSize = 9;
+        float rad = GetMaxRadius();
+        RaycastHit hit;
 
-        // Storage for all hits from sampling the shere cast. Can contain null / invalid data.
-        RaycastHit[] hitsBuffer = new RaycastHit[k_groundAverageSampleSize];
 
+        Vector3 middlePoint = GetWorldFeetPos() + (Vector3.up * rad);
 
-        // Amount of all valid hits in the buffer.
-        int count = Physics.SphereCastNonAlloc(GetWorldFeetPos() + (Vector3.up * (m_col.radius + 0.01f)), GetNearMaxRadius(), Vector3.down, hitsBuffer,
-            k_range, m_groundLayer, QueryTriggerInteraction.Ignore);
+        Vector3 groundAvg = Vector3.zero;
+        int count = 0;
 
-        // TODO: sphere cast does not get the correct normal. Only direction to hit point.
-        // Should sample each point manually with raycasts.
-
-        // Does the magic math for the average for the ground.
-        if (count > 0)
+        for (int i = 0; i < k_groundAverageSampleSize; i++)
         {
-            Vector3 sample = Vector3.zero;
-
-            for (int i = 0; i < count; i++)
+            if (i <= 0)
             {
-                sample += hitsBuffer[i].normal;
+                if (Physics.Raycast(middlePoint, Vector3.down, out hit, rad + k_range, m_groundLayer, QueryTriggerInteraction.Ignore))
+                {
+                    groundAvg += hit.normal;
+                    count++;
+
+                    Debug.DrawLine(middlePoint, hit.point, Color.green, 0.1f);
+                }
+                else
+                {
+                    Debug.DrawRay(middlePoint, Vector3.down * (rad + k_range), Color.red, 0.1f);
+                }
+
+                continue; // Exit this loop early to prevent accidental execution of other code. 
             }
 
-            return sample / count;
+
+            if (Physics.Raycast((Quaternion.AngleAxis(360f / k_groundAverageSampleSize * (i - 1), Vector3.up) * (Vector3.forward * rad)) + middlePoint,
+                Vector3.down, out hit, rad + k_range, m_groundLayer, QueryTriggerInteraction.Ignore))
+            {
+                groundAvg += hit.normal;
+                count++;
+
+                Debug.DrawLine((Quaternion.AngleAxis(360f / k_groundAverageSampleSize * (i - 1), Vector3.up) * (Vector3.forward * rad)) + middlePoint,
+                    hit.point, Color.green, 0.1f);
+            }
+            else
+            {
+                Debug.DrawRay((Quaternion.AngleAxis(360f / k_groundAverageSampleSize * (i - 1), Vector3.up) * (Vector3.forward * rad)) + middlePoint,
+                        Vector3.down * (rad + k_range), Color.red, 0.1f);
+            }
         }
 
-        // Return a null value since there is no surface normals we can get.
-        return Vector3.zero;
+        return groundAvg / count;
     }
 
 
@@ -1205,21 +1289,21 @@ public class PlayerMovement : MonoBehaviour
     /// Updates the stored slope state with the normal average of the current surface.
     /// </summary>
     /// <param name="groundNormalAvg">The surface's normal.</param>
-    private void UpdateSlopeState(Vector3 groundNormalAvg)
+    private SlopeState UpdateSlopeState(Vector3 groundNormalAvg)
     {
         float angle = Vector3.Angle(groundNormalAvg.normalized, Vector3.up);
 
         if (angle > k_slopeToSteepSlopeThreshold)
         {
-            m_currentSlopeState = SlopeState.SteepSlope;
+            return SlopeState.SteepSlope;
         }
         else if (angle > k_floorToSlopeThreshold)
         {
-            m_currentSlopeState = SlopeState.SlightSlope;
+            return SlopeState.SlightSlope;
         }
         else
         {
-            m_currentSlopeState = SlopeState.FlatGround;
+            return SlopeState.FlatGround;
         }
     }
 
@@ -1230,14 +1314,14 @@ public class PlayerMovement : MonoBehaviour
 
     #region Stepping
     /// <summary>
-    /// Runs the stepping logic when nessary.
+    /// Runs the stepping logic when necessary.
     /// </summary>
     private void HandleStepping()
     {
         if (IsGrounded)
         {
             // if (rb.SweepTest(transform.worldToLocalMatrix * dir.normalized, out RaycastHit hitInfo, 1f))
-            StepHandle(m_inputWishDirWorld.normalized);
+            StepHandle(m_inputWishDirWorld.normalized, m_groundNormalAverage);
         }
     }
 
@@ -1246,7 +1330,7 @@ public class PlayerMovement : MonoBehaviour
     /// Handles stepping up steps and small ledges.
     /// </summary>
     /// <param name="moveDirectionThisFrame">The direction the movement is this frame.</param>
-    private void StepHandle(Vector3 moveDirectionThisFrame)
+    private void StepHandle(Vector3 moveDirectionThisFrame, Vector3 groundNormal)
     {
         moveDirectionThisFrame.y = 0;
 
@@ -1270,10 +1354,11 @@ public class PlayerMovement : MonoBehaviour
 
         for (int i = 0; i < rayCount; i++)
         {
-            bool rayRes = Physics.Raycast(pointAtFeet + (Vector3.up * (heightIncrement * i)), moveDirectionThisFrame.normalized, out RaycastHit hitInfo,
+            bool rayRes = Physics.Raycast(pointAtFeet + (Vector3.up * (heightIncrement * i)), Vector3.ProjectOnPlane(moveDirectionThisFrame.normalized, m_groundNormalAverage), out RaycastHit hitInfo,
                 minStepWithRadius, m_groundLayer, QueryTriggerInteraction.Ignore);
+
             Debug.DrawLine(pointAtFeet + (Vector3.up * (heightIncrement * i)), (pointAtFeet + (Vector3.up * (heightIncrement * i)))
-                + (moveDirectionThisFrame.normalized * minStepWithRadius), Color.blue, 10f);
+                + (Vector3.ProjectOnPlane(moveDirectionThisFrame.normalized, m_groundNormalAverage) * minStepWithRadius), Color.blue, 10f);
 
             // if (rayRes)
             // {
@@ -1360,7 +1445,7 @@ public class PlayerMovement : MonoBehaviour
     }
 
     /// <summary>
-    /// Gets the position of the bottom of the capsule in worldspace.
+    /// Gets the position of the bottom of the capsule in world space.
     /// </summary>
     /// <returns>The feet position in the world.</returns>
     private Vector3 GetWorldFeetPos()
@@ -1381,9 +1466,18 @@ public class PlayerMovement : MonoBehaviour
     /// Get the near maximum of the radius (removes 20% of the radius))
     /// </summary>
     /// <returns>80% of the radius. (rad of 1, will return 0.8)</returns>
-    float GetNearMaxRadius()
+    float GetNearRadius()
     {
         return m_col.radius * 0.8f;
+    }
+
+    /// <summary>
+    /// Get the near maximum of the radius (removes 20% of the radius))
+    /// </summary>
+    /// <returns>80% of the radius. (rad of 1, will return 0.8)</returns>
+    float GetMaxRadius()
+    {
+        return m_col.radius;
     }
 
     /// <summary>
@@ -1407,6 +1501,21 @@ public class PlayerMovement : MonoBehaviour
             m_col.height = height;
             m_col.radius = height;
         }
+    }
+
+    public float GetStamina()
+    {
+        return m_stamina;
+    }
+
+    public float GetStaminaSprintResetPoint()
+    {
+        return m_minStaminaBeforeAllowSprintAgain;
+    }
+
+    public bool IsWaitingForMinStamina()
+    {
+        return m_isWaitingForStamina;
     }
 
     #endregion

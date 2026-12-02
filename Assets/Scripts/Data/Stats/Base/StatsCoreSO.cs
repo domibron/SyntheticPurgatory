@@ -62,7 +62,14 @@ public class CoreStats : ICloneable
 
             if (statValue is float floatValue)
             {
-                field.SetValue(target, floatValue);
+                if (field.FieldType == typeof(int))
+                {
+                    field.SetValue(target, (int)floatValue);
+                }
+                else if (field.FieldType == typeof(float))
+                {
+                    field.SetValue(target, floatValue);
+                }
             }
             else if (statValue is int intValue)
             {
