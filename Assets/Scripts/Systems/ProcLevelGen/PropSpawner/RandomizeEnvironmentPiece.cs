@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -37,8 +38,7 @@ public class RandomizeEnvironmentPiece : MonoBehaviour
     [SerializeField, Range(0, 100)]
     private float noActivationChance = 0;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public async Task SpawnPiece()
     {
         if (noActivationChance > Random.Range(0, 99))
         {
@@ -48,7 +48,7 @@ public class RandomizeEnvironmentPiece : MonoBehaviour
         }
 
         // Select second group of objects randomly
-        GameObject[] chosenObjects = objectPrefabs; 
+        GameObject[] chosenObjects = objectPrefabs;
         if (secondaryGroupChance > Random.Range(0, 99))
         {
             chosenObjects = secondaryObjectPrefabs;
@@ -60,7 +60,7 @@ public class RandomizeEnvironmentPiece : MonoBehaviour
         {
             newobject.transform.rotation = Quaternion.Euler(newobject.transform.rotation.eulerAngles.x, Random.Range(0, 359), newobject.transform.rotation.eulerAngles.z);
         }
-        
+
         Destroy(temporaryPiece); // Destroy the piece used for creation
         Destroy(this);
     }
