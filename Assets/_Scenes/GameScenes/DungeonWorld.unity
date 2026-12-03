@@ -198,6 +198,7 @@ GameObject:
   - component: {fileID: 842285769}
   - component: {fileID: 842285770}
   - component: {fileID: 842285774}
+  - component: {fileID: 842285775}
   m_Layer: 0
   m_Name: Level Generator
   m_TagString: Untagged
@@ -284,7 +285,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playerPrefab: {fileID: 1138991948573154078, guid: 49d6b2bf7a3730f459b0403da5a15f7b, type: 3}
   playerCanvas: {fileID: 9103173190125484241, guid: ec2cc677aae005440b799e2541cdf0ef, type: 3}
-  startDisabled: 0
 --- !u!114 &842285762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -436,6 +436,8 @@ MonoBehaviour:
   - IsEnabled: 1
     SequenceBase: {fileID: 842285761}
   - IsEnabled: 1
+    SequenceBase: {fileID: 842285775}
+  - IsEnabled: 1
     SequenceBase: {fileID: 842285769}
 --- !u!114 &842285773
 MonoBehaviour:
@@ -481,6 +483,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11b3954b19635cc4385b1238f6460ce6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayAnimation
+--- !u!114 &842285775
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 842285756}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e79d649764bb17d479ca643188a4962f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpawnEntitySequence
 --- !u!1 &1741549988
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using Random = UnityEngine.Random;
 public class EnemyGroupSpawner : MonoBehaviour
@@ -5,7 +6,7 @@ public class EnemyGroupSpawner : MonoBehaviour
     /// <summary>
     /// Tier of enemy groups to spawn
     /// </summary>
-    [SerializeField, Range(1,4)]
+    [SerializeField, Range(1, 4)]
     private int groupTier = 1;
     /// <summary>
     /// List of enemy group objects counted as 'tier 1'
@@ -57,10 +58,10 @@ public class EnemyGroupSpawner : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
-        LevelGenObjectRefGetter.Instance.GetComponent<Sequencer>().OnSequencesEnd += SpawnEnemies;
+        //LevelGenObjectRefGetter.Instance.GetComponent<Sequencer>().OnSequencesEnd += SpawnEnemies;
     }
 
-    void SpawnEnemies()
+    public async Task SpawnEnemies()
     {
         if (noActivationChance > Random.Range(0, 99))
         {
@@ -82,7 +83,7 @@ public class EnemyGroupSpawner : MonoBehaviour
         }
 
 
-        
+
         GameObject[] chosenGroup;
         chosenGroup = tier1GroupPrefabs;
 
@@ -105,6 +106,8 @@ public class EnemyGroupSpawner : MonoBehaviour
 
         // Choose random piece from given list then spawn at this object with same rotation
         GameObject newobject = Instantiate(chosenGroup[Random.Range(0, chosenGroup.Length)], transform.position, transform.rotation, transform);
+
+
         if (randomiseYRotation)
         {
             newobject.transform.rotation = Quaternion.Euler(newobject.transform.rotation.eulerAngles.x, Random.Range(0, 359), newobject.transform.rotation.eulerAngles.z);

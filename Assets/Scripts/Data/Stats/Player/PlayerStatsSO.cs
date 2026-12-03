@@ -18,6 +18,7 @@ public class PlayerStats : CoreStats, ICloneable
     public UpgradableStat MaxHealthStat = new UpgradableStat(100f);
 
     public float RegenerationSpeed = 1f;
+    public float RegenerationDelay = 3f;
     public UpgradableStat RegenerationAmountStat = new(5f);
 
 

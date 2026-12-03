@@ -145,7 +145,9 @@ public class DeathCanvas : MonoBehaviour
     public void ReturnToHUB()
     {
         // TODO: temp stuff. Game manager should know what to load.
-        if (LevelCollection.DoesSceneMatchStoredKey(SceneManager.GetActiveScene().name, LevelCollection.LevelKey.BossWorld.ToString()))
+        // Game manager? this is death canvas property.
+
+        if (LevelCollection.DoesSceneMatchStoredKey(SceneManager.GetActiveScene().name, LevelCollection.LevelKey.BossWorld.ToString()) && RunManager.Instance.GetMaxLives() > 1)
         {
             LevelLoading.Instance.LoadMainMenu();
         }

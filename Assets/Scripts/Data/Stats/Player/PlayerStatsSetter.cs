@@ -25,7 +25,7 @@ public class PlayerStatsSetter : MonoBehaviour
     private void SetAllStats(PlayerStats stats)
     {
         if (stats != null) GetComponent<Health>().SetMaxHealth(stats.MaxHealthStat.GetCurrentValue());
-        if (stats != null) GetComponent<Regeneration>().SetUpRegeneration(stats.RegenerationSpeed / stats.RegenerationAmountStat.GetCurrentValue(), 3f);
+        if (stats != null) GetComponent<Regeneration>().SetUpRegeneration(stats.RegenerationAmountStat.GetCurrentValue() / stats.RegenerationSpeed, stats.RegenerationDelay);
         GetComponent<PlayerCombat>().UpdateVariablesWithStats(stats);
         GetComponent<PlayerMovement>().UpdateVariablesWithStats(stats);
     }

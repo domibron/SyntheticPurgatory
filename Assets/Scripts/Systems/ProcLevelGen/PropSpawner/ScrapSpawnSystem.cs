@@ -1,7 +1,9 @@
+using System;
 using Unity.AI.Navigation;
 using UnityEngine;
 using UnityEngine.AI;
 
+[Obsolete("Use alternative methods!", false)]
 public class ScrapSpawnSystem : MonoBehaviour
 {
     NavMeshBaker navMeshBaker;
