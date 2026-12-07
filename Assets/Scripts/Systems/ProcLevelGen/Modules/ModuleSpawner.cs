@@ -8,8 +8,8 @@ public class ModuleSpawner : MonoBehaviour
     [SerializeField, FormerlySerializedAs("cardTier")]
     ModuleTier moduleTier;
 
-    [SerializeField]
-    private bool spawnOnStart = false;
+    // [SerializeField]
+    // private bool spawnOnStart = false;
 
     private GameObject upgradeCardToSpawn;
 
@@ -22,15 +22,17 @@ public class ModuleSpawner : MonoBehaviour
     {
         upgradeCardToSpawn = ModuleLevelM.Instance?.GetModulePrefab(moduleTier);
 
-        if (spawnOnStart)
-        {
-            SpawnCard();
-        }
+
+        // Disabled to integrate with SpawnEntitySequence.
+        // if (spawnOnStart)
+        // {
+        //     SpawnModule();
+        // }
     }
 
-    public void SpawnCard()
+    public void SpawnModule()
     {
-        Instantiate(upgradeCardToSpawn, transform.position, Quaternion.identity);
+        Instantiate(upgradeCardToSpawn, transform.position, Quaternion.identity, transform.parent);
         Destroy(temporaryObject);
     }
 }

@@ -34,8 +34,7 @@ public class SpawnEntitySequence : SequenceBase
 
         AllSpawnableSystems.AddRange(FindObjectsByType<EnemyGroupSpawner>());
         AllSpawnableSystems.AddRange(FindObjectsByType<RandomizeEnvironmentPiece>());
-
-        List<Task> allTasks = new List<Task>();
+        AllSpawnableSystems.AddRange(FindObjectsByType<ModuleSpawner>());
 
         currentProgress = 0f;
 
@@ -48,27 +47,33 @@ public class SpawnEntitySequence : SequenceBase
 
             if (item is EnemyGroupSpawner)
             {
-                allTasks.Add(((EnemyGroupSpawner)item).SpawnEnemies());
+                ((EnemyGroupSpawner)item).SpawnEnemies();
+            }
+            else if (item is RandomizeEnvironmentPiece)
+            {
+                ((RandomizeEnvironmentPiece)item).SpawnPiece();
+            }
+            else if (item is ModuleSpawner)
+            {
+                ((ModuleSpawner)item).SpawnModule();
             }
 
-            if (item is RandomizeEnvironmentPiece)
-            {
-                allTasks.Add(((RandomizeEnvironmentPiece)item).SpawnPiece());
-            }
+            if (((index + 1) % 100) == 0) yield return new WaitForEndOfFrame();
 
             index++;
         }
 
 
-        Task waitForAllTasks = Task.WhenAll(allTasks);
-
-        yield return new WaitUntil(() => waitForAllTasks.IsCompleted);
-
         // FUCK, wait for things to catch up.
         // TODO: wait for item spawning.
+
         yield return new WaitForEndOfFrame();
         yield return new WaitForEndOfFrame();
         yield return new WaitForEndOfFrame();
+
+        yield return new WaitForFixedUpdate();
+        yield return new WaitForFixedUpdate();
+        yield return new WaitForFixedUpdate();
 
         AllSpawnableSystems.Clear();
 

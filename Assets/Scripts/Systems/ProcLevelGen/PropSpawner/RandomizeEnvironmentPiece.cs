@@ -38,7 +38,8 @@ public class RandomizeEnvironmentPiece : MonoBehaviour
     [SerializeField, Range(0, 100)]
     private float noActivationChance = 0;
 
-    public async Task SpawnPiece()
+
+    public void SpawnPiece()
     {
         if (noActivationChance > Random.Range(0, 99))
         {
@@ -55,7 +56,7 @@ public class RandomizeEnvironmentPiece : MonoBehaviour
         }
 
         // Choose random piece from given list then spawn at this object with same rotation
-        GameObject newobject = Instantiate(chosenObjects[Random.Range(0, chosenObjects.Length - 1)], transform.position, transform.rotation, transform);
+        GameObject newobject = Instantiate(chosenObjects[Random.Range(0, chosenObjects.Length - 1)], transform.position, transform.rotation, transform.parent);
         if (randomiseYRotation)
         {
             newobject.transform.rotation = Quaternion.Euler(newobject.transform.rotation.eulerAngles.x, Random.Range(0, 359), newobject.transform.rotation.eulerAngles.z);

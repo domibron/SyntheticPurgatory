@@ -48,7 +48,11 @@ public class EntityCulling : MonoBehaviour
             m_gridCoordinates = m_levelGenerator.GetGridCoordinates(transform.position);
 
             m_isReady = true;
+
+            transform.parent = m_levelGenerator.GetRoomGameObjectFromID(m_levelGenerator.GetRoomIDFromCoordinates(m_gridCoordinates)).transform;
         }
+
+
 
         if (PlayerRefFetcher.Instance != null)
         {
@@ -66,8 +70,6 @@ public class EntityCulling : MonoBehaviour
     {
         if (m_levelGenerator == null) return;
 
-        if (m_player == null) return;
-
         Vector2Int check = m_levelGenerator.GetGridCoordinates(transform.position);
 
         if (check != m_gridCoordinates)
@@ -79,6 +81,8 @@ public class EntityCulling : MonoBehaviour
             transform.parent = m_levelGenerator.GetRoomGameObjectFromID(m_levelGenerator.GetRoomIDFromCoordinates(check)).transform;
         }
 
+
+        if (m_player == null) return;
 
         if (m_overrideCulling) return;
 
