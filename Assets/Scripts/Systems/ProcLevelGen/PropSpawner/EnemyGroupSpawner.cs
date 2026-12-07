@@ -61,7 +61,8 @@ public class EnemyGroupSpawner : MonoBehaviour
         //LevelGenObjectRefGetter.Instance.GetComponent<Sequencer>().OnSequencesEnd += SpawnEnemies;
     }
 
-    public async Task SpawnEnemies()
+
+    public void SpawnEnemies()
     {
         if (noActivationChance > Random.Range(0, 99))
         {
@@ -105,7 +106,7 @@ public class EnemyGroupSpawner : MonoBehaviour
 
 
         // Choose random piece from given list then spawn at this object with same rotation
-        GameObject newobject = Instantiate(chosenGroup[Random.Range(0, chosenGroup.Length)], transform.position, transform.rotation, transform);
+        GameObject newobject = Instantiate(chosenGroup[Random.Range(0, chosenGroup.Length)], transform.position, transform.rotation, transform.parent);
 
 
         if (randomiseYRotation)
