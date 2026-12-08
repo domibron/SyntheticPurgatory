@@ -1,3 +1,4 @@
+using System;
 using UnityEditor;
 using UnityEngine;
 
@@ -15,6 +16,7 @@ public class RoomPieceEditor : Editor
 
     public void OnSceneGUI()
     {
+
         RoomInformation roomInfo = (RoomInformation)target;
 
         // PrefabUtility.IsPartOfAnyPrefab(t.gameObject); 
@@ -40,106 +42,122 @@ public class RoomPieceEditor : Editor
 
             Handles.DrawWireCube(rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_Scale), Vector3.one * RoomInformation.k_Scale);
 
-            switch (roomSegmentData.ForwardConType)
+            Handles.zTest = UnityEngine.Rendering.CompareFunction.LessEqual;
+            if (Handles.Button(
+                roomCenter,
+                Quaternion.identity,
+                quarterScale,
+                quarterScale,
+                Handles.CubeHandleCap
+                ))
             {
-                case RoomConnectionType.None:
-                    if (Handles.Button(
-                    roomCenter + (Vector3.forward + (Vector3.up * 0.2f)) * halfScale,
-                    Quaternion.identity,
-                    quarterScale,
-                    quarterScale,
-                    Handles.ConeHandleCap
-                    ))
-                    {
 
-                        // serializedObject.Update();
-                        Undo.RecordObject(roomInfo, "Add room segment.");
-
-
-                        roomSegmentData.LeftConType = RoomConnectionType.Door;
-                        roomSegmentData.RightConType = RoomConnectionType.Door;
-
-                        roomInfo.RoomShape[i] = roomSegmentData;
-                        roomInfo.AddNewRoomSegmentNextToSegment(roomSegmentData.Position, Vector3Int.forward);
-
-
-                        EditorUtility.SetDirty(roomInfo);
-                        PrefabUtility.RecordPrefabInstancePropertyModifications(roomInfo);
-                        // serializedObject.ApplyModifiedProperties();
-
-                        SceneView.RepaintAll();
-                        Repaint();
-                    }
-
-                    Handles.color = Color.red;
-                    Handles.color = Color.white;
-                    if (Handles.Button(
-                    roomCenter + (Vector3.forward + (Vector3.down * 0.2f)) * halfScale,
-                    Quaternion.identity,
-                    quarterScale,
-                    quarterScale,
-                    Handles.ConeHandleCap
-                    ))
-                    {
-                        // roomInfo.AddNewRoomSegmentNextToSegment(roomSegment.Position, Vector3Int.forward);
-                    }
-                    break;
-
-                case RoomConnectionType.Door:
-                    if (Handles.Button(
-                    roomCenter + Vector3.forward * halfScale,
-                    Quaternion.identity,
-                    quarterScale,
-                    quarterScale,
-                    Handles.CubeHandleCap
-                    ))
-                    {
-
-                    }
-                    break;
-
-                case RoomConnectionType.Room:
-                    if (Handles.Button(
-                    roomCenter + Vector3.forward * halfScale,
-                    Quaternion.identity,
-                    quarterScale,
-                    quarterScale,
-                    Handles.RectangleHandleCap
-                    ))
-                    {
-                        // serializedObject.Update();
-
-                        Undo.RecordObject(roomInfo, "Remove room segment.");
-
-                        roomInfo.RemoveRoomSegment(roomSegmentData.Position + Vector3Int.forward);
-
-                        EditorUtility.SetDirty(roomInfo);
-                        PrefabUtility.RecordPrefabInstancePropertyModifications(roomInfo);
-                        // serializedObject.ApplyModifiedProperties();
-
-                        SceneView.RepaintAll();
-                        Repaint();
-                    }
-                    break;
+                Modify(roomInfo, "Remove room segment.", () =>
+                {
+                    roomInfo.RemoveRoomSegment(roomSegmentData.Position);
+                });
             }
+
+            DrawButtons(roomSegmentData.ForwardConType, Vector3Int.forward, roomCenter, RoomInformation.k_Scale, roomInfo, i);
+            DrawButtons(roomSegmentData.BackConType, Vector3Int.back, roomCenter, RoomInformation.k_Scale, roomInfo, i);
+
+
+            DrawButtons(roomSegmentData.LeftConType, Vector3Int.left, roomCenter, RoomInformation.k_Scale, roomInfo, i);
+            DrawButtons(roomSegmentData.RightConType, Vector3Int.right, roomCenter, RoomInformation.k_Scale, roomInfo, i);
         }
+    }
+
+    private void DrawButtons(RoomConnectionType conType, Vector3Int direction, Vector3 roomCenter, float scale, RoomInformation roomInfo, int index)
+    {
+        if (index >= roomInfo.RoomShape.Count) return;
+
+        RoomSegmentData roomSegmentData = roomInfo.RoomShape[index];
+
+
+        switch (conType)
+        {
+            case RoomConnectionType.None:
+
+                // DOOR
+                if (Handles.Button(
+                    roomCenter + ((Vector3)direction + (Vector3.down * 0.2f)) * (scale / 2f),
+                    Quaternion.identity,
+                    scale / 4f,
+                    scale / 4f,
+                    Handles.CubeHandleCap
+                ))
+                {
+                    // roomInfo.AddNewRoomSegmentNextToSegment(roomSegment.Position, Vector3Int.forward);
+                }
+
+
+                // ROOM
+                if (Handles.Button(
+                roomCenter + ((Vector3)direction + (Vector3.up * 0.4f)) * (scale / 2f),
+                Quaternion.identity,
+                scale / 4f,
+                scale / 4f,
+                Handles.ConeHandleCap
+                ))
+                {
+                    Modify(roomInfo, "Add room segment.", () =>
+                    {
+                        roomInfo.RoomShape[index] = roomSegmentData;
+                        roomInfo.AddNewRoomSegmentNextToSegment(roomSegmentData.Position, direction);
+                    });
+                }
+
+                break;
+
+
+            case RoomConnectionType.Door:
+                if (Handles.Button(
+                roomCenter + (Vector3)direction * (scale / 2f),
+                Quaternion.identity,
+                scale / 4f,
+                scale / 4f,
+                Handles.RectangleHandleCap
+                ))
+                {
+
+                }
+                break;
+
+            case RoomConnectionType.Room:
+
+                break;
+        }
+    }
+
+    private void DrawLogic(UnityEngine.Rendering.CompareFunction compareFunction, Color color, Action drawAction)
+    {
+        var previousZTest = Handles.zTest;
+        var previousColor = Handles.color;
+
+        try
+        {
+            Handles.zTest = compareFunction;
+            Handles.color = color;
+
+            drawAction?.Invoke();
+        }
+        finally
+        {
+            Handles.color = previousColor;
+            Handles.zTest = previousZTest;
+        }
+    }
 
 
 
-        // if (Handles.Button(
-        // roomInfo.transform.position,
-        // Quaternion.identity,
-        // 5f,
-        // 5f,
-        // Handles.ConeHandleCap
-        // ))
-        // {
-        //     // use before to store prev state before modifying for undo support.
-        //     // Undo.RecordObject(obj, "Change My Object");
+    private void Modify(UnityEngine.Object target, string nameOfChange, Action action)
+    {
+        Undo.RecordObject(target, nameOfChange);
 
-        //     // after modification.
-        //     //EditorUtility.SetDirty(obj);
-        // }
+        action?.Invoke();
+
+        EditorUtility.SetDirty(target);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(target);
     }
 
     public override void OnInspectorGUI()

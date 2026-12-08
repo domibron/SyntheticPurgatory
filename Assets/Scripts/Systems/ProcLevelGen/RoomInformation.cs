@@ -105,9 +105,15 @@ public class RoomInformation : MonoBehaviour
         RoomShape[index] = roomData;
 
         roomData = new(targetRoomSegment + connectionDirection);
-        roomData.SetConnectionOfDirection(-connectionDirection, RoomConnectionType.Room);
+        // roomData.SetConnectionOfDirection(-connectionDirection, RoomConnectionType.Room);
 
         RoomShape.Add(roomData);
+
+        ConnectToSurroundingRooms(targetRoomSegment + connectionDirection);
+
+        UpdateSurroundingRooms(targetRoomSegment + connectionDirection, RoomConnectionType.Room);
+
+
 
         Debug.Log("Successfully added another room segment!");
 
@@ -115,10 +121,96 @@ public class RoomInformation : MonoBehaviour
 
     }
 
+    public void ConnectToSurroundingRooms(Vector3Int target)
+    {
+        int targetIndex = GetIndexOfRoomSegmentData(target);
+        RoomSegmentData targetRoomData = RoomShape[targetIndex];
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.forward))
+        {
+            targetRoomData.ForwardConType = RoomConnectionType.Room;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.back))
+        {
+            targetRoomData.BackConType = RoomConnectionType.Room;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.left))
+        {
+            targetRoomData.LeftConType = RoomConnectionType.Room;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.right))
+        {
+            targetRoomData.RightConType = RoomConnectionType.Room;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.up))
+        {
+            targetRoomData.UpConType = RoomConnectionType.Room;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.down))
+        {
+            targetRoomData.DownConType = RoomConnectionType.Room;
+        }
+
+        RoomShape[targetIndex] = targetRoomData;
+    }
+
+    public void UpdateSurroundingRooms(Vector3Int target, RoomConnectionType conType)
+    {
+        int index;
+        RoomSegmentData roomData;
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.forward))
+        {
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.forward);
+
+            roomData = RoomShape[index];
+            roomData.SetConnectionOfDirection(Vector3Int.back, conType);
+            RoomShape[index] = roomData;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.back))
+        {
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.back);
+
+            roomData = RoomShape[index];
+            roomData.SetConnectionOfDirection(Vector3Int.forward, conType);
+            RoomShape[index] = roomData;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.left))
+        {
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.left);
+
+            roomData = RoomShape[index];
+            roomData.SetConnectionOfDirection(Vector3Int.right, conType);
+            RoomShape[index] = roomData;
+        }
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.right))
+        {
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.right);
+
+            roomData = RoomShape[index];
+            roomData.SetConnectionOfDirection(Vector3Int.left, conType);
+            RoomShape[index] = roomData;
+        }
+    }
+
     public void RemoveRoomSegment(Vector3Int targetPos)
     {
+        if (RoomShape.Count <= 1)
+        {
+            Debug.LogError("There must be at least one room segment!");
+            return;
+        }
+
         RoomSegmentData roomData = new();
-        int index = -1;
+        int index;
 
 
         if (DoesRoomExistsWithPosition(targetPos + Vector3Int.forward))
@@ -244,5 +336,35 @@ public class RoomInformation : MonoBehaviour
     {
         v /= k_Scale;
         return new(Mathf.FloorToInt(v.x), Mathf.FloorToInt(v.y), Mathf.FloorToInt(v.z));
+    }
+
+    public static Quaternion ConvertDirectionToRotation(Vector3Int v)
+    {
+        if (v.z > 0)
+        {
+            return Quaternion.Euler(0, 0, 0);
+        }
+        else if (v.z < 0)
+        {
+            return Quaternion.Euler(0, 180, 0);
+        }
+        else if (v.x > 0)
+        {
+            return Quaternion.Euler(0, 90, 0);
+        }
+        else if (v.x < 0)
+        {
+            return Quaternion.Euler(0, 270, 0);
+        }
+        else if (v.y > 0)
+        {
+            return Quaternion.Euler(90, 0, 0);
+        }
+        else if (v.y < 0)
+        {
+            return Quaternion.Euler(-90, 0, 0);
+        }
+
+        return Quaternion.identity;
     }
 }
