@@ -45,7 +45,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b8714ac708908e4f8d112f665339f1b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RoomInformation
-  RoomShape:
+  bounds: {x: 1, y: 1, z: 1}
+  RoomData:
   - Position: {x: 0, y: 0, z: 0}
     ForwardConType: 0
     BackConType: 0
@@ -81,7 +82,7 @@ Transform:
   m_GameObject: {fileID: 6385665831302731092}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 8, y: 0, z: 8}
+  m_LocalPosition: {x: 0, y: 0, z: 16}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -143,7 +144,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6385665831302731092}
-  m_Mesh: {fileID: 0}
+  m_Mesh: {fileID: -2937664667028986830, guid: 4ea2c7f09c6855a489a4e23cf17618b5, type: 3}
 --- !u!64 &462292901760795091
 MeshCollider:
   m_ObjectHideFlags: 0
