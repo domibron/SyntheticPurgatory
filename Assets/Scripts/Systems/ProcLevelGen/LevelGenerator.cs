@@ -28,8 +28,8 @@ public class LevelGenerator : SequenceBase
     [Min(1)]
     public int YSize = 10;
 
-    [SerializeField]
-    private SO_LevelPieceCollection levelPieceCollection;
+    // [SerializeField]
+    // private SO_LevelPieceCollection levelPieceCollection;
 
     private int[,] levelGrid = new int[10, 10];
 
@@ -54,6 +54,9 @@ public class LevelGenerator : SequenceBase
     private Transform playerSpawnLocation;
 
     private float currentLevelGenerationProgress = 0f;
+
+    [SerializeField, Header("Debug")]
+    private bool m_keepRoomInformationOnObjects = false;
 
     public enum RoomSpawnStatus
     {
@@ -129,7 +132,10 @@ public class LevelGenerator : SequenceBase
         // clean up
         if (roomGenerationCoroutine != null)
         {
+            CleanUp();
+
             roomGenerationCoroutine = null;
+
             //print(GetGridAsString());
             //print(seed.ToString());
             print("Done generating");
@@ -145,20 +151,62 @@ public class LevelGenerator : SequenceBase
     /// </summary>
     private void SetupRoomGeneration()
     {
+        CleanUp();
+
+        try
+        {
+            AddAllRotatableRoomsToList(Resources.LoadAll<GameObject>("Level Pieces/RegularRooms"), ref allRepeatableRooms, GetUnitSizeInMeters());
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning(ex.Message + " " + ex.StackTrace);
+        }
+
+        try
+        {
+            AddAllRotatableRoomsToList(Resources.LoadAll<GameObject>("Level Pieces/Corridors"), ref allRepeatableRooms, GetUnitSizeInMeters());
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning(ex.Message + " " + ex.StackTrace);
+        }
+
+        try
+        {
+            AddAllRotatableRoomsToList(Resources.LoadAll<GameObject>("Level Pieces/EndCapRooms"), ref allEndCaps, GetUnitSizeInMeters());
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning(ex.Message + " " + ex.StackTrace);
+        }
+
+
+        try
+        {
+            AddAllRotatableRoomsToList(Resources.LoadAll<GameObject>("Level Pieces/StartRooms"), ref startRooms, GetUnitSizeInMeters());
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning(ex.Message + " " + ex.StackTrace);
+        }
+
+        // AddAllRotatableRoomsToList(levelPieceCollection.RegularRooms, ref allRepeatableRooms, levelPieceCollection.UnitSizeInMeters);
+        // AddAllRotatableRoomsToList(levelPieceCollection.Corridors, ref allRepeatableRooms, levelPieceCollection.UnitSizeInMeters);
+
+
+        // AddAllRotatableRoomsToList(levelPieceCollection.EndCapRooms, ref allEndCaps, levelPieceCollection.UnitSizeInMeters);
+
+        // AddAllRotatableRoomsToList(levelPieceCollection.ExitRooms, ref allExitRooms, levelPieceCollection.UnitSizeInMeters);
+
+        // AddAllRotatableRoomsToList(levelPieceCollection.StartRooms, ref startRooms, levelPieceCollection.UnitSizeInMeters); // we add to start rooms list
+    }
+
+    private void CleanUp()
+    {
         allRepeatableRooms.Clear();
         allEndCaps.Clear();
         allExitRooms.Clear();
         startRooms.Clear();
-
-        AddAllRotatableRoomsToList(levelPieceCollection.RegularRooms, ref allRepeatableRooms, levelPieceCollection.UnitSizeInMeters);
-        AddAllRotatableRoomsToList(levelPieceCollection.Corridors, ref allRepeatableRooms, levelPieceCollection.UnitSizeInMeters);
-
-
-        AddAllRotatableRoomsToList(levelPieceCollection.EndCapRooms, ref allEndCaps, levelPieceCollection.UnitSizeInMeters);
-
-        AddAllRotatableRoomsToList(levelPieceCollection.ExitRooms, ref allExitRooms, levelPieceCollection.UnitSizeInMeters);
-
-        AddAllRotatableRoomsToList(levelPieceCollection.StartRooms, ref startRooms, levelPieceCollection.UnitSizeInMeters); // we add to start rooms list
     }
 
     /// <summary>
@@ -389,6 +437,11 @@ public class LevelGenerator : SequenceBase
         nextRoom.name = $"[{levelRoomData.ID}] {nextRoom.name}";
 
         UpdateLevelData(levelRoomData);
+
+        if (!m_keepRoomInformationOnObjects)
+        {
+            Destroy(nextRoom.GetComponent<RoomInformation>());
+        }
 
         return nextRoom;
     }
@@ -839,7 +892,7 @@ public class LevelGenerator : SequenceBase
         return returnedArray;
     }
 
-    private static void AddAllRotatableRoomsToList(SO_LevelPiece[] levelPieces, ref List<RoomPiece> roomPieces, float unitSizeInMeters)
+    private static void AddAllRotatableRoomsToList(GameObject[] levelPieces, ref List<RoomPiece> roomPieces, float unitSizeInMeters)
     {
         List<RoomPiece> rooms = new List<RoomPiece>();
 
@@ -891,7 +944,7 @@ public class LevelGenerator : SequenceBase
 
     public Vector2Int GetGridCoordinates(Vector3 worldCords)
     {
-        worldCords /= levelPieceCollection.UnitSizeInMeters;
+        worldCords /= GetUnitSizeInMeters();
 
         Vector2Int intPosition = new Vector2Int(Mathf.FloorToInt(worldCords.x), Mathf.FloorToInt(worldCords.z));
 
@@ -952,7 +1005,7 @@ public class LevelGenerator : SequenceBase
 
     public float GetUnitSizeInMeters()
     {
-        return levelPieceCollection.UnitSizeInMeters;
+        return RoomInformation.k_UnitToMeters;
     }
 
     public override void StartSequence()

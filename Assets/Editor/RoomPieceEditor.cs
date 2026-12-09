@@ -22,7 +22,7 @@ public class RoomPieceEditor : Editor
 
         Vector3 rootPos = roomInfo.transform.position;
 
-        float halfScale = RoomInformation.k_Scale / 2f;
+        float halfScale = RoomInformation.k_UnitToMeters / 2f;
         float quarterScale = halfScale / 2f;
 
         // Vector3 rootPosWithOffset = rootPos + (new Vector3(1, 1, 1) * halfScale);
@@ -38,10 +38,10 @@ public class RoomPieceEditor : Editor
 
             RoomSegmentData roomSegmentData = roomInfo.RoomData[i];
 
-            Vector3 roomCenter = rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_Scale);
+            Vector3 roomCenter = rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_UnitToMeters);
 
 
-            Handles.DrawWireCube(rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_Scale), Vector3.one * RoomInformation.k_Scale);
+            Handles.DrawWireCube(rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_UnitToMeters), Vector3.one * RoomInformation.k_UnitToMeters);
 
 
             Handles.zTest = UnityEngine.Rendering.CompareFunction.LessEqual;
@@ -61,12 +61,12 @@ public class RoomPieceEditor : Editor
                 });
             }
 
-            DrawButtons(roomSegmentData.ForwardConType, Vector3Int.forward, roomCenter, RoomInformation.k_Scale, roomInfo, i);
-            DrawButtons(roomSegmentData.BackConType, Vector3Int.back, roomCenter, RoomInformation.k_Scale, roomInfo, i);
+            DrawButtons(roomSegmentData.ForwardConType, Vector3Int.forward, roomCenter, RoomInformation.k_UnitToMeters, roomInfo, i);
+            DrawButtons(roomSegmentData.BackConType, Vector3Int.back, roomCenter, RoomInformation.k_UnitToMeters, roomInfo, i);
 
 
-            DrawButtons(roomSegmentData.LeftConType, Vector3Int.left, roomCenter, RoomInformation.k_Scale, roomInfo, i);
-            DrawButtons(roomSegmentData.RightConType, Vector3Int.right, roomCenter, RoomInformation.k_Scale, roomInfo, i);
+            DrawButtons(roomSegmentData.LeftConType, Vector3Int.left, roomCenter, RoomInformation.k_UnitToMeters, roomInfo, i);
+            DrawButtons(roomSegmentData.RightConType, Vector3Int.right, roomCenter, RoomInformation.k_UnitToMeters, roomInfo, i);
 
 
         }
