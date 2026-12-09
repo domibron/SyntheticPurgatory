@@ -2,22 +2,21 @@ using System;
 using UnityEditor;
 using UnityEngine;
 
-
+/// <summary>
+/// Visual editor for <b><see cref="RoomInformation"/></b> to allow designers to mark the room segments quickly and effortlessly.
+/// </summary>
 [CustomEditor(typeof(RoomInformation))]
 [CanEditMultipleObjects]
 public class RoomPieceEditor : Editor
 {
-    private SerializedProperty roomSegments;
 
-    void OnEnable()
-    {
-        roomSegments = serializedObject.FindProperty(nameof(RoomInformation.RoomShape));
-    }
 
     public void OnSceneGUI()
     {
-
         RoomInformation roomInfo = (RoomInformation)target;
+
+        Matrix4x4 mat = Handles.matrix;
+        Handles.matrix = roomInfo.transform.localToWorldMatrix;
 
         // PrefabUtility.IsPartOfAnyPrefab(t.gameObject); 
 
@@ -26,21 +25,24 @@ public class RoomPieceEditor : Editor
         float halfScale = RoomInformation.k_Scale / 2f;
         float quarterScale = halfScale / 2f;
 
-        Vector3 rootPosWithOffset = rootPos + (new Vector3(1, 1, 1) * halfScale);
+        // Vector3 rootPosWithOffset = rootPos + (new Vector3(1, 1, 1) * halfScale);
+        Vector3 rootPosWithOffset = new Vector3(1, 1, 1) * halfScale;
 
 
-        for (int i = 0; i < roomInfo.RoomShape.Count; i++)
+        for (int i = 0; i < roomInfo.RoomData.Count; i++)
         {
-            if (i >= roomInfo.RoomShape.Count)
+            if (i >= roomInfo.RoomData.Count)
             {
                 break;
             }
 
-            RoomSegmentData roomSegmentData = roomInfo.RoomShape[i];
+            RoomSegmentData roomSegmentData = roomInfo.RoomData[i];
 
             Vector3 roomCenter = rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_Scale);
 
+
             Handles.DrawWireCube(rootPosWithOffset + ((Vector3)roomSegmentData.Position * RoomInformation.k_Scale), Vector3.one * RoomInformation.k_Scale);
+
 
             Handles.zTest = UnityEngine.Rendering.CompareFunction.LessEqual;
             if (Handles.Button(
@@ -54,7 +56,8 @@ public class RoomPieceEditor : Editor
 
                 Modify(roomInfo, "Remove room segment.", () =>
                 {
-                    roomInfo.RemoveRoomSegment(roomSegmentData.Position);
+                    RoomInformationModificationUtil.RemoveRoomSegment(roomSegmentData.Position, ref roomInfo.RoomData);
+                    roomInfo.RecalculateBounds();
                 });
             }
 
@@ -64,14 +67,18 @@ public class RoomPieceEditor : Editor
 
             DrawButtons(roomSegmentData.LeftConType, Vector3Int.left, roomCenter, RoomInformation.k_Scale, roomInfo, i);
             DrawButtons(roomSegmentData.RightConType, Vector3Int.right, roomCenter, RoomInformation.k_Scale, roomInfo, i);
+
+
         }
+
+        Handles.matrix = mat;
     }
 
     private void DrawButtons(RoomConnectionType conType, Vector3Int direction, Vector3 roomCenter, float scale, RoomInformation roomInfo, int index)
     {
-        if (index >= roomInfo.RoomShape.Count) return;
+        if (index >= roomInfo.RoomData.Count) return;
 
-        RoomSegmentData roomSegmentData = roomInfo.RoomShape[index];
+        RoomSegmentData roomSegmentData = roomInfo.RoomData[index];
 
 
         switch (conType)
@@ -80,30 +87,35 @@ public class RoomPieceEditor : Editor
 
                 // DOOR
                 if (Handles.Button(
-                    roomCenter + ((Vector3)direction + (Vector3.down * 0.2f)) * (scale / 2f),
-                    Quaternion.identity,
+                    roomCenter + (((Vector3)direction + (Vector3.down * 0.2f)) * (scale / 2f)),
+                    Quaternion.FromToRotation(Vector3.forward, (Vector3)direction),
                     scale / 4f,
                     scale / 4f,
                     Handles.CubeHandleCap
                 ))
                 {
-                    // roomInfo.AddNewRoomSegmentNextToSegment(roomSegment.Position, Vector3Int.forward);
+                    Modify(roomInfo, "Added room door to segment.", () =>
+                    {
+                        RoomInformationModificationUtil.SetConnectionOfDirection(direction, RoomConnectionType.Door, ref roomSegmentData);
+                        roomInfo.RoomData[index] = roomSegmentData;
+                    });
                 }
 
 
                 // ROOM
                 if (Handles.Button(
                 roomCenter + ((Vector3)direction + (Vector3.up * 0.4f)) * (scale / 2f),
-                Quaternion.identity,
+                Quaternion.FromToRotation(Vector3.forward, (Vector3)direction),
                 scale / 4f,
                 scale / 4f,
                 Handles.ConeHandleCap
                 ))
                 {
-                    Modify(roomInfo, "Add room segment.", () =>
+                    Modify(roomInfo, "Added room segment.", () =>
                     {
-                        roomInfo.RoomShape[index] = roomSegmentData;
-                        roomInfo.AddNewRoomSegmentNextToSegment(roomSegmentData.Position, direction);
+                        roomInfo.RoomData[index] = roomSegmentData;
+                        RoomInformationModificationUtil.AddNewRoomSegmentNextToSegment(roomSegmentData.Position, direction, ref roomInfo.RoomData);
+                        roomInfo.RecalculateBounds();
                     });
                 }
 
@@ -113,42 +125,21 @@ public class RoomPieceEditor : Editor
             case RoomConnectionType.Door:
                 if (Handles.Button(
                 roomCenter + (Vector3)direction * (scale / 2f),
-                Quaternion.identity,
+                Quaternion.FromToRotation(Vector3.forward, (Vector3)direction),
                 scale / 4f,
                 scale / 4f,
                 Handles.RectangleHandleCap
                 ))
                 {
-
+                    Modify(roomInfo, "Removed room door to segment.", () =>
+                    {
+                        RoomInformationModificationUtil.SetConnectionOfDirection(direction, RoomConnectionType.None, ref roomSegmentData);
+                        roomInfo.RoomData[index] = roomSegmentData;
+                    });
                 }
                 break;
-
-            case RoomConnectionType.Room:
-
-                break;
         }
     }
-
-    private void DrawLogic(UnityEngine.Rendering.CompareFunction compareFunction, Color color, Action drawAction)
-    {
-        var previousZTest = Handles.zTest;
-        var previousColor = Handles.color;
-
-        try
-        {
-            Handles.zTest = compareFunction;
-            Handles.color = color;
-
-            drawAction?.Invoke();
-        }
-        finally
-        {
-            Handles.color = previousColor;
-            Handles.zTest = previousZTest;
-        }
-    }
-
-
 
     private void Modify(UnityEngine.Object target, string nameOfChange, Action action)
     {
@@ -164,9 +155,17 @@ public class RoomPieceEditor : Editor
     {
         RoomInformation t = (RoomInformation)target;
 
-        if (GUILayout.Button("Clear list"))
+        if (GUILayout.Button("Clear list", new GUIStyle("button")
         {
-            t.RemoveAllRooms();
+            fontSize = 20,
+
+        }, new GUILayoutOption[]
+        {
+            GUILayout.Height(40f),
+        }))
+        {
+            RoomInformationModificationUtil.RemoveAllRooms(ref t.RoomData);
+            t.RecalculateBounds();
         }
 
         DrawDefaultInspector();

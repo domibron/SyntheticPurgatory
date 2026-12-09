@@ -30,36 +30,38 @@ public struct RoomSegmentData
         DownConType = downConnection;
     }
 
-
-    public void SetConnectionOfDirection(Vector3Int connectionDirection, RoomConnectionType rct)
+    public RoomConnectionType GetConnectionTypeFromDirection(Vector3Int v)
     {
-        if (connectionDirection.z > 0)
+        if (v.z > 0)
         {
-            ForwardConType = rct;
+            return ForwardConType;
         }
-        else if (connectionDirection.z < 0)
+        else if (v.z < 0)
         {
-            BackConType = rct;
-        }
-
-        else if (connectionDirection.x > 0)
-        {
-            RightConType = rct;
-        }
-        else if (connectionDirection.x < 0)
-        {
-            LeftConType = rct;
+            return BackConType;
         }
 
-        else if (connectionDirection.y > 0)
+        else if (v.x > 0)
         {
-            UpConType = rct;
+            return RightConType;
         }
-        else if (connectionDirection.y < 0)
+        else if (v.x < 0)
         {
-            DownConType = rct;
+            return LeftConType;
         }
+
+        else if (v.y > 0)
+        {
+            return UpConType;
+        }
+        else if (v.y < 0)
+        {
+            return DownConType;
+        }
+
+        throw new NullReferenceException($"Cannot find connection with direction of {v}!");
     }
+
 }
 
 [Serializable]
@@ -75,192 +77,224 @@ public class RoomInformation : MonoBehaviour
 {
     public const float k_Scale = 16f;
 
-    public List<RoomSegmentData> RoomShape = new List<RoomSegmentData>()
+    public Vector3Int bounds = Vector3Int.one;
+
+    public List<RoomSegmentData> RoomData = new List<RoomSegmentData>()
     {
         {new(Vector3Int.zero)},
     };
 
-
-
-    public void AddNewRoomSegmentNextToSegment(Vector3Int targetRoomSegment, Vector3Int connectionDirection)
+    void OnValidate()
     {
-        if (DoesRoomExistsWithPosition(targetRoomSegment + connectionDirection))
+        if (RoomData.Count <= 0)
         {
-            Debug.LogError($"There already is a segment there!");
+            Debug.LogWarning("Make sure there is at least one room left!");
+            RoomData = new List<RoomSegmentData>()
+            {
+                new RoomSegmentData(Vector3Int.zero)
+            };
+        }
+
+        RecalculateBounds();
+    }
+
+    public void RecalculateBounds()
+    {
+        Vector3Int lowerBound = RoomData[0].Position;
+        Vector3Int upperBound = RoomData[0].Position;
+
+        foreach (var roomSegment in RoomData)
+        {
+            if (roomSegment.Position.z < lowerBound.z)
+            {
+                lowerBound.z = roomSegment.Position.z;
+            }
+            else if (roomSegment.Position.z > upperBound.z)
+            {
+                upperBound.z = roomSegment.Position.z;
+            }
+
+            if (roomSegment.Position.x < lowerBound.x)
+            {
+                lowerBound.x = roomSegment.Position.x;
+            }
+            else if (roomSegment.Position.x > upperBound.x)
+            {
+                upperBound.x = roomSegment.Position.x;
+            }
+
+            if (roomSegment.Position.y < lowerBound.y)
+            {
+                lowerBound.y = roomSegment.Position.y;
+            }
+            else if (roomSegment.Position.y > upperBound.y)
+            {
+                upperBound.y = roomSegment.Position.y;
+            }
+        }
+
+        bounds = new Vector3Int(Mathf.Abs(lowerBound.x - upperBound.x), Mathf.Abs(lowerBound.y - upperBound.y), Mathf.Abs(lowerBound.z - upperBound.z)) + Vector3Int.one;
+    }
+}
+
+
+public static class RoomInformationModificationUtil
+{
+    public static void SetConnectionOfDirection(Vector3Int connectionDirection, RoomConnectionType rct, ref RoomSegmentData roomSegment)
+    {
+        if (connectionDirection.z > 0)
+        {
+            roomSegment.ForwardConType = rct;
+        }
+        else if (connectionDirection.z < 0)
+        {
+            roomSegment.BackConType = rct;
+        }
+
+        else if (connectionDirection.x > 0)
+        {
+            roomSegment.RightConType = rct;
+        }
+        else if (connectionDirection.x < 0)
+        {
+            roomSegment.LeftConType = rct;
+        }
+
+        else if (connectionDirection.y > 0)
+        {
+            roomSegment.UpConType = rct;
+        }
+        else if (connectionDirection.y < 0)
+        {
+            roomSegment.DownConType = rct;
+        }
+    }
+
+    public static void AddNewRoomSegmentNextToSegment(Vector3Int targetRoomSegment, Vector3Int connectionDirection, ref List<RoomSegmentData> roomData)
+    {
+        if (DoesRoomExistsWithPosition(targetRoomSegment + connectionDirection, ref roomData))
+        {
+            Debug.LogError($"There's a segment already there!");
             return;
         }
 
-        if (!DoesRoomExistsWithPosition(targetRoomSegment))
+        if (!DoesRoomExistsWithPosition(targetRoomSegment, ref roomData))
         {
             Debug.LogError($"No room with position of {targetRoomSegment}!");
             return;
         }
 
-        int index = GetIndexOfRoomSegmentData(targetRoomSegment);
+        int index = GetIndexOfRoomSegmentData(targetRoomSegment, ref roomData);
 
-        RoomSegmentData roomData = RoomShape[index];
+        RoomSegmentData roomSegment = roomData[index];
 
-        roomData.SetConnectionOfDirection(connectionDirection, RoomConnectionType.Room);
+        SetConnectionOfDirection(connectionDirection, RoomConnectionType.Room, ref roomSegment);
 
-        RoomShape[index] = roomData;
+        roomData[index] = roomSegment;
 
-        roomData = new(targetRoomSegment + connectionDirection);
+        roomSegment = new(targetRoomSegment + connectionDirection);
         // roomData.SetConnectionOfDirection(-connectionDirection, RoomConnectionType.Room);
 
-        RoomShape.Add(roomData);
+        roomData.Add(roomSegment);
 
-        ConnectToSurroundingRooms(targetRoomSegment + connectionDirection);
+        ConnectToSurroundingRooms(targetRoomSegment + connectionDirection, ref roomData);
 
-        UpdateSurroundingRooms(targetRoomSegment + connectionDirection, RoomConnectionType.Room);
+        UpdateSurroundingRooms(targetRoomSegment + connectionDirection, RoomConnectionType.Room, ref roomData);
 
 
 
         Debug.Log("Successfully added another room segment!");
-
-
-
     }
 
-    public void ConnectToSurroundingRooms(Vector3Int target)
-    {
-        int targetIndex = GetIndexOfRoomSegmentData(target);
-        RoomSegmentData targetRoomData = RoomShape[targetIndex];
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.forward))
+
+    public static void ConnectToSurroundingRooms(Vector3Int target, ref List<RoomSegmentData> roomData)
+    {
+        int targetIndex = GetIndexOfRoomSegmentData(target, ref roomData);
+        RoomSegmentData targetRoomData = roomData[targetIndex];
+
+        if (DoesRoomExistsWithPosition(target + Vector3Int.forward, ref roomData))
         {
             targetRoomData.ForwardConType = RoomConnectionType.Room;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.back))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.back, ref roomData))
         {
             targetRoomData.BackConType = RoomConnectionType.Room;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.left))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.left, ref roomData))
         {
             targetRoomData.LeftConType = RoomConnectionType.Room;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.right))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.right, ref roomData))
         {
             targetRoomData.RightConType = RoomConnectionType.Room;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.up))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.up, ref roomData))
         {
             targetRoomData.UpConType = RoomConnectionType.Room;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.down))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.down, ref roomData))
         {
             targetRoomData.DownConType = RoomConnectionType.Room;
         }
 
-        RoomShape[targetIndex] = targetRoomData;
+        roomData[targetIndex] = targetRoomData;
     }
 
-    public void UpdateSurroundingRooms(Vector3Int target, RoomConnectionType conType)
+
+    public static void UpdateSurroundingRooms(Vector3Int target, RoomConnectionType conType, ref List<RoomSegmentData> roomData)
     {
         int index;
-        RoomSegmentData roomData;
+        RoomSegmentData roomSegment;
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.forward))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.forward, ref roomData))
         {
-            index = GetIndexOfRoomSegmentData(target + Vector3Int.forward);
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.forward, ref roomData);
 
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.back, conType);
-            RoomShape[index] = roomData;
+            roomSegment = roomData[index];
+            SetConnectionOfDirection(Vector3Int.back, conType, ref roomSegment);
+            roomData[index] = roomSegment;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.back))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.back, ref roomData))
         {
-            index = GetIndexOfRoomSegmentData(target + Vector3Int.back);
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.back, ref roomData);
 
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.forward, conType);
-            RoomShape[index] = roomData;
+            roomSegment = roomData[index];
+            SetConnectionOfDirection(Vector3Int.forward, conType, ref roomSegment);
+            roomData[index] = roomSegment;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.left))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.left, ref roomData))
         {
-            index = GetIndexOfRoomSegmentData(target + Vector3Int.left);
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.left, ref roomData);
 
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.right, conType);
-            RoomShape[index] = roomData;
+            roomSegment = roomData[index];
+            SetConnectionOfDirection(Vector3Int.right, conType, ref roomSegment);
+            roomData[index] = roomSegment;
         }
 
-        if (DoesRoomExistsWithPosition(target + Vector3Int.right))
+        if (DoesRoomExistsWithPosition(target + Vector3Int.right, ref roomData))
         {
-            index = GetIndexOfRoomSegmentData(target + Vector3Int.right);
+            index = GetIndexOfRoomSegmentData(target + Vector3Int.right, ref roomData);
 
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.left, conType);
-            RoomShape[index] = roomData;
-        }
-    }
-
-    public void RemoveRoomSegment(Vector3Int targetPos)
-    {
-        if (RoomShape.Count <= 1)
-        {
-            Debug.LogError("There must be at least one room segment!");
-            return;
-        }
-
-        RoomSegmentData roomData = new();
-        int index;
-
-
-        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.forward))
-        {
-            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.forward);
-
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.back, RoomConnectionType.None);
-            RoomShape[index] = roomData;
-        }
-
-        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.back))
-        {
-            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.back);
-
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.forward, RoomConnectionType.None);
-            RoomShape[index] = roomData;
-        }
-
-        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.left))
-        {
-            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.left);
-
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.right, RoomConnectionType.None);
-            RoomShape[index] = roomData;
-        }
-
-        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.right))
-        {
-            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.right);
-
-            roomData = RoomShape[index];
-            roomData.SetConnectionOfDirection(Vector3Int.left, RoomConnectionType.None);
-            RoomShape[index] = roomData;
-        }
-
-        if (GetRoomDataFromPosition(targetPos, ref roomData))
-        {
-            RoomShape.Remove(roomData);
-            Debug.Log("Successfully removed room segment!");
+            roomSegment = roomData[index];
+            SetConnectionOfDirection(Vector3Int.left, conType, ref roomSegment);
+            roomData[index] = roomSegment;
         }
     }
 
-    public void AddRoomSegment(RoomSegmentData room)
+
+    public static void AddRoomSegmentToCollection(RoomSegmentData roomSegment, ref List<RoomSegmentData> roomData)
     {
-        if (!DoesRoomExistsWithPosition(room.Position))
+        if (!DoesRoomExistsWithPosition(roomSegment.Position, ref roomData))
         {
-            RoomShape.Add(room);
+            roomData.Add(roomSegment);
             return;
         }
 
@@ -268,11 +302,11 @@ public class RoomInformation : MonoBehaviour
         throw new Exception("Room segment already exists!");
     }
 
-    public int GetIndexOfRoomSegmentData(Vector3Int pos)
+    public static int GetIndexOfRoomSegmentData(Vector3Int pos, ref List<RoomSegmentData> roomData)
     {
-        for (int i = 0; i < RoomShape.Count; i++)
+        for (int i = 0; i < roomData.Count; i++)
         {
-            if (RoomShape[i].Position == pos)
+            if (roomData[i].Position == pos)
             {
                 return i;
             }
@@ -281,26 +315,26 @@ public class RoomInformation : MonoBehaviour
         return -1;
     }
 
-    public bool GetRoomDataFromPosition(Vector3Int targetPos, ref RoomSegmentData rRoomData)
+    public static bool GetRoomDataFromPosition(Vector3Int targetPos, out RoomSegmentData rRoomSegment, ref List<RoomSegmentData> roomData)
     {
-        rRoomData = new();
+        rRoomSegment = new();
 
-        foreach (var roomData in RoomShape)
+        foreach (var roomSegment in roomData)
         {
-            if (roomData.Position != targetPos) continue;
+            if (roomSegment.Position != targetPos) continue;
 
-            rRoomData = roomData;
+            rRoomSegment = roomSegment;
             return true;
         }
 
         return false;
     }
 
-    public bool DoesRoomExistsWithPosition(Vector3Int targetPos)
+    public static bool DoesRoomExistsWithPosition(Vector3Int targetPos, ref List<RoomSegmentData> roomData)
     {
-        foreach (var roomData in RoomShape)
+        foreach (var roomSegment in roomData)
         {
-            if (roomData.Position != targetPos) continue;
+            if (roomSegment.Position != targetPos) continue;
 
             return true;
         }
@@ -308,11 +342,67 @@ public class RoomInformation : MonoBehaviour
         return false;
     }
 
-    public void RemoveAllRooms()
+    public static void RemoveRoomSegment(Vector3Int targetPos, ref List<RoomSegmentData> roomData)
     {
-        RoomShape.Clear();
+        if (roomData.Count <= 1)
+        {
+            Debug.LogError("There must be at least one room segment!");
+            return;
+        }
 
-        RoomShape = new List<RoomSegmentData>()
+        RoomSegmentData segmentData = new();
+        int index;
+
+
+        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.forward, ref roomData))
+        {
+            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.forward, ref roomData);
+
+            segmentData = roomData[index];
+            SetConnectionOfDirection(Vector3Int.back, RoomConnectionType.None, ref segmentData);
+            roomData[index] = segmentData;
+        }
+
+        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.back, ref roomData))
+        {
+            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.back, ref roomData);
+
+            segmentData = roomData[index];
+            SetConnectionOfDirection(Vector3Int.forward, RoomConnectionType.None, ref segmentData);
+            roomData[index] = segmentData;
+        }
+
+        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.left, ref roomData))
+        {
+            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.left, ref roomData);
+
+            segmentData = roomData[index];
+            SetConnectionOfDirection(Vector3Int.right, RoomConnectionType.None, ref segmentData);
+            roomData[index] = segmentData;
+        }
+
+        if (DoesRoomExistsWithPosition(targetPos + Vector3Int.right, ref roomData))
+        {
+            index = GetIndexOfRoomSegmentData(targetPos + Vector3Int.right, ref roomData);
+
+            segmentData = roomData[index];
+            SetConnectionOfDirection(Vector3Int.left, RoomConnectionType.None, ref segmentData);
+            roomData[index] = segmentData;
+        }
+
+        if (GetRoomDataFromPosition(targetPos, out segmentData, ref roomData))
+        {
+            roomData.Remove(segmentData);
+            Debug.Log("Successfully removed room segment!");
+        }
+    }
+
+
+    public static void RemoveAllRooms(ref List<RoomSegmentData> roomSegmentData)
+    {
+        roomSegmentData.Clear();
+
+        roomSegmentData = new List<RoomSegmentData>()
         {
             new RoomSegmentData(Vector3Int.zero)
         };
@@ -320,51 +410,10 @@ public class RoomInformation : MonoBehaviour
         Debug.Log("Successfully cleared all room segments!");
     }
 
-    void OnValidate()
+    public static Vector3Int ConvertWorldPosToLocalGrid(Vector3 v, float scale)
     {
-        if (RoomShape.Count <= 0)
-        {
-            Debug.LogWarning("Make sure there is at least one room left!");
-            RoomShape = new List<RoomSegmentData>()
-            {
-                new RoomSegmentData(Vector3Int.zero)
-            };
-        }
-    }
-
-    public static Vector3Int ConvertWorldPosToLocalGrid(Vector3 v)
-    {
-        v /= k_Scale;
+        v /= scale;
         return new(Mathf.FloorToInt(v.x), Mathf.FloorToInt(v.y), Mathf.FloorToInt(v.z));
     }
-
-    public static Quaternion ConvertDirectionToRotation(Vector3Int v)
-    {
-        if (v.z > 0)
-        {
-            return Quaternion.Euler(0, 0, 0);
-        }
-        else if (v.z < 0)
-        {
-            return Quaternion.Euler(0, 180, 0);
-        }
-        else if (v.x > 0)
-        {
-            return Quaternion.Euler(0, 90, 0);
-        }
-        else if (v.x < 0)
-        {
-            return Quaternion.Euler(0, 270, 0);
-        }
-        else if (v.y > 0)
-        {
-            return Quaternion.Euler(90, 0, 0);
-        }
-        else if (v.y < 0)
-        {
-            return Quaternion.Euler(-90, 0, 0);
-        }
-
-        return Quaternion.identity;
-    }
 }
+
