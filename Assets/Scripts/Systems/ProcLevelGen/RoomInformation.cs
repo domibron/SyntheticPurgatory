@@ -75,7 +75,7 @@ public enum RoomConnectionType : byte
 
 public class RoomInformation : MonoBehaviour
 {
-    public const float k_Scale = 16f;
+    public const float k_UnitToMeters = 16f;
 
     public Vector3Int bounds = Vector3Int.one;
 
@@ -140,6 +140,37 @@ public class RoomInformation : MonoBehaviour
 
 public static class RoomInformationModificationUtil
 {
+    public static DoorwayData[] GetAllDoorwayData(List<RoomSegmentData> roomData)
+    {
+        List<DoorwayData> doorways = new List<DoorwayData>();
+
+        foreach (var segment in roomData)
+        {
+            if (segment.ForwardConType == RoomConnectionType.Door)
+            {
+                doorways.Add(new DoorwayData(new Vector2Int(segment.Position.x, segment.Position.z), CompassDirection.North));
+            }
+
+            if (segment.BackConType == RoomConnectionType.Door)
+            {
+                doorways.Add(new DoorwayData(new Vector2Int(segment.Position.x, segment.Position.z), CompassDirection.South));
+            }
+
+            if (segment.RightConType == RoomConnectionType.Door)
+            {
+                doorways.Add(new DoorwayData(new Vector2Int(segment.Position.x, segment.Position.z), CompassDirection.East));
+            }
+
+            if (segment.LeftConType == RoomConnectionType.Door)
+            {
+                doorways.Add(new DoorwayData(new Vector2Int(segment.Position.x, segment.Position.z), CompassDirection.West));
+            }
+        }
+
+        return doorways.ToArray();
+    }
+
+
     public static void SetConnectionOfDirection(Vector3Int connectionDirection, RoomConnectionType rct, ref RoomSegmentData roomSegment)
     {
         if (connectionDirection.z > 0)
