@@ -306,16 +306,27 @@ public class RunManager : MonoBehaviour
 
 
         }
-        else
-        {
-            // so bad, but fuck it.
-            commonModuleData.AddAmount(ModuleLevelM.Instance.GetAllModuleCountOfType(ModuleTier.Common));
-            rareModuleData.AddAmount(ModuleLevelM.Instance.GetAllModuleCountOfType(ModuleTier.Rare));
-            epicModuleData.AddAmount(ModuleLevelM.Instance.GetAllModuleCountOfType(ModuleTier.Epic));
-        }
+        // else
+        // {
+        //     // so bad, but fuck it.
+        //     commonModuleData.AddAmount(ModuleLevelM.Instance.GetAllModuleCountOfType(ModuleTier.Common));
+        //     rareModuleData.AddAmount(ModuleLevelM.Instance.GetAllModuleCountOfType(ModuleTier.Rare));
+        //     epicModuleData.AddAmount(ModuleLevelM.Instance.GetAllModuleCountOfType(ModuleTier.Epic));
+        // }
+
+        // I have no clue what is happening nor what is going on. This shows how terribly written this code is,
+        // this was written a year ago. Note to self: rework everything to be better?
+
+        commonModuleData.AddAmount(ModuleLevelM.Instance.GetDepositedModuleCount(ModuleTier.Common));
+        rareModuleData.AddAmount(ModuleLevelM.Instance.GetDepositedModuleCount(ModuleTier.Rare));
+        epicModuleData.AddAmount(ModuleLevelM.Instance.GetDepositedModuleCount(ModuleTier.Epic));
+
 
         AddToDepositedScrap(ScrapLevelM.Instance.CurrentDepositedScrap);
+
+        // Stats. not the actual thing.
         statsHolder.totalScrap += ScrapLevelM.Instance.GetAllCollectedScrap();
+
 
         ResetTimer();
         currentDifficulty++;

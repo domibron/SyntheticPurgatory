@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Newtonsoft.Json;
 using TMPro;
 using UnityEngine;
@@ -1014,6 +1015,42 @@ public class DebugConsole : MonoBehaviour
 
 		}, null, ("string key", "If provided a key, only delete that key. Otherwise delete all PlayerPrefs.")));
 
+
+		Commands.Add(new Command("spawnmodule", "Spawns in a module card in front of you,", (string[] args) =>
+		{
+			CheckForCheats();
+
+			if (ModuleLevelM.Instance == null)
+			{
+				throw new Exception("Make sure you are in the dungeon!");
+			}
+
+
+			if (PlayerRefFetcher.Instance == null)
+			{
+				throw new Exception("Make sure you are in the dungeon!");
+			}
+
+
+			Vector3 targetSpawn = PlayerRefFetcher.Instance.transform.position + (Camera.main.transform.forward * 1f);
+
+			ModuleTier mt = ParseEnum<ModuleTier>(args[1]);
+			int amount = ParseInt(args[2]);
+
+			InstantiateAsync(ModuleLevelM.Instance.GetModulePrefab(mt), amount, null, targetSpawn, Quaternion.identity);
+			LogToConsole($"Successfully spawned {amount} of {mt} modules!");
+
+		}, new Dictionary<int, List<string>>
+		{
+			{
+				0,
+				Enum.GetNames(typeof(ModuleTier)).ToList()
+			},
+			{
+				1,
+				new List<string>(){ "1" }
+			},
+		}, ("string tier", "The tier of card to spawn"), ("int", "The amount of modules to spawn in front of you.")));
 
 
 

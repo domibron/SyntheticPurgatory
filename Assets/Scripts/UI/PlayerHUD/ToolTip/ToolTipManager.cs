@@ -147,6 +147,12 @@ public class ToolTipManager : MonoBehaviour
         toolTipsToDisplay.Sort(ComparePriorities);
     }
 
+    /// <summary>
+    /// Sorts the highest priority first.
+    /// </summary>
+    /// <param name="x"></param>
+    /// <param name="y"></param>
+    /// <returns></returns>
     private static int ComparePriorities(ToolTipQueItem x, ToolTipQueItem y)
     {
         if (x == null)

@@ -28,6 +28,13 @@ public class ModuleLevelM : MonoBehaviour
     private int currentT2Modules = 0;
     private int currentT3Modules = 0;
 
+
+    private int depositedT1Modules = 0;
+    private int depositedT2Modules = 0;
+    private int depositedT3Modules = 0;
+
+
+
     [SerializeField]
     private GameObject commonModulePrefab;
     [SerializeField]
@@ -35,8 +42,19 @@ public class ModuleLevelM : MonoBehaviour
     [SerializeField]
     private GameObject epicModulePrefab;
 
+
+    [SerializeField]
+    private GameObject commonDepositModulePrefab;
+    [SerializeField]
+    private GameObject rareDepositModulePrefab;
+    [SerializeField]
+    private GameObject epicDepositModulePrefab;
+
+
+
     public event Action<ModuleTier, int> OnModuleCollected;
     public event Action<ModuleTier, int> OnModuleDeposited;
+    public event Action OnModuleCannotDeposit;
 
     void Awake()
     {
@@ -69,11 +87,12 @@ public class ModuleLevelM : MonoBehaviour
                 break;
         }
 
-        // TODO: The modules are stored in inventory, then deposited. Please fully implement this future self.
-        // What? huh?
         OnModuleCollected?.Invoke(moduleTier, 1);
-        OnModuleDeposited?.Invoke(moduleTier, 1);
+    }
 
+    public int GetAllCurrentModuleCount()
+    {
+        return currentT1Modules + currentT2Modules + currentT3Modules;
     }
 
     /// <summary>
@@ -114,6 +133,66 @@ public class ModuleLevelM : MonoBehaviour
             default:
                 return null;
         }
+    }
+
+
+    public GameObject GetDepositModulePrefab(ModuleTier moduleTier)
+    {
+        switch (moduleTier)
+        {
+            case ModuleTier.Common:
+                return commonDepositModulePrefab;
+            case ModuleTier.Rare:
+                return rareDepositModulePrefab;
+            case ModuleTier.Epic:
+                return epicDepositModulePrefab;
+            default:
+                return null;
+        }
+    }
+
+
+    public void DepositModule(ModuleTier tier, int count = 1)
+    {
+        switch (tier)
+        {
+            case ModuleTier.Common:
+                currentT1Modules -= count;
+                depositedT1Modules += count;
+                break;
+            case ModuleTier.Rare:
+                currentT2Modules -= count;
+                depositedT2Modules += count;
+                break;
+            case ModuleTier.Epic:
+                currentT3Modules -= count;
+                depositedT3Modules += count;
+                break;
+        }
+
+
+        OnModuleDeposited?.Invoke(tier, count);
+    }
+
+
+    public int GetDepositedModuleCount(ModuleTier moduleTier)
+    {
+        switch (moduleTier)
+        {
+            case ModuleTier.Common:
+                return depositedT1Modules;
+            case ModuleTier.Rare:
+                return depositedT2Modules;
+            case ModuleTier.Epic:
+                return depositedT3Modules;
+            default:
+                return 0;
+        }
+    }
+
+    public void InvokeOnModuleCannotDeposit()
+    {
+        OnModuleCannotDeposit?.Invoke();
     }
 }
 

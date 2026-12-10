@@ -39,10 +39,18 @@ public class Constants
 
     public const string ScrapTag = "Scrap";
 
+
+
+
+    public const string DepoModuleTag = "DepoModule";
+
+
+
     //                  LAYERS
-    public const string DepoScrapLayer = "DepoScrap";
+    public const string DepoLayer = "Deposit";
 
     public const string ScrapLayer = "Scrap";
+
 
 
     // ****************************************
