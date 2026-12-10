@@ -35,6 +35,7 @@ public class InventoryUIPopupHooks : MonoBehaviour
 
         ModuleLevelM.Instance.OnModuleCollected += OnModuleCollected;
         ModuleLevelM.Instance.OnModuleDeposited += OnModuleDeposited;
+        ModuleLevelM.Instance.OnModuleCannotDeposit += OnModuleFailedToDeposited;
 
         RunManager.Instance.OnLowTime += OnLowTime;
         RunManager.Instance.OnWarnTime += OnWarnTime;
@@ -69,14 +70,19 @@ public class InventoryUIPopupHooks : MonoBehaviour
         ToolTipManager.Instance?.DisplayTooltip($"<color=yellow>{(time / 60).ToString() + ":" + ((time % 60f) < 10 ? "0" : "") + (time % 60f).ToString("F0")} left!</color>", duration, 10);
     }
 
+    private void OnModuleFailedToDeposited()
+    {
+        ToolTipManager.Instance?.DisplayTooltip($"You need to use the main deposit point!", duration);
+    }
+
     private void OnModuleDeposited(ModuleTier tier, int arg2)
     {
-
+        PopupManager.Instance?.DisplayText($"+{arg2} {tier.ToString()} card deposited", "depo card", duration);
     }
 
     private void OnModuleCollected(ModuleTier tier, int arg2)
     {
-
+        PopupManager.Instance?.DisplayText($"+{arg2} {tier.ToString()} card collected", "card", duration);
     }
 
     private void OnInventoryFull()
