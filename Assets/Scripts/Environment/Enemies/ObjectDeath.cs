@@ -39,8 +39,11 @@ public class ObjectDeath : MonoBehaviour
     /// </summary>
     void KillObject()
     {
-        transform.GetComponent<ScrapDropper>().SpawnScrapGroup(ScrapDrop, sideForce, upForce); // Spawn Scrap
-
+        if (ScrapDrop != 0) // Spawn Scrap
+        {
+            transform.GetComponent<ScrapDropper>().SpawnScrapGroup(ScrapDrop, sideForce, upForce);
+        }
+        
         if (addToKillCounter && RunManager.Instance)
         {
             RunManager.Instance.statsHolder.enemiesDefeated++;

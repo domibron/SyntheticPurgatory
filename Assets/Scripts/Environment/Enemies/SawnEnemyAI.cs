@@ -2,12 +2,16 @@ using UnityEngine;
 
 public class SawnEnemyAI : EnemyBase
 {
+    [SerializeField, Header("Animation")]
+    private Animator animator;
 
     [SerializeField]
     private GameObject[] leftWheels;
 
     [SerializeField]
     private GameObject[] rightWheels;
+
+
 
     /// <summary>
     /// Stored rotation from previous fixed frame
@@ -24,18 +28,44 @@ public class SawnEnemyAI : EnemyBase
     /// </summary>
     private float nextToSpeed = 0;
 
+
+    [SerializeField, Header("Shield")]
+    private Transform[] handJoints;
+
+    [SerializeField, Range(0.0f, 1.0f)]
+    private float shieldChance = 0.3f;
+
     [SerializeField]
-    private Animator animator;
+    private GameObject[] possibleShields;
 
-    //private void Start()
-    //{
+    private GameObject heldShield;
 
-    //}
+
+
+    public override void Start()
+    {
+        base.Start();
+        CreateShield();
+    }
+
+    private void CreateShield()
+    {
+        if (Random.Range(0.0f, 1.0f) < shieldChance) 
+        {
+            print(Random.Range(0.0f, 1.0f));
+            heldShield = Instantiate(possibleShields[Random.Range(0, possibleShields.Length)], 
+                handJoints[0]);
+        }
+         
+    }
+
 
 
     public override void Movement()
     {
-        MoveToTarget(GetTarget().transform.position, GetAttackingStatus() ? movementSpeed / 16 : movementSpeed); // Move to target
+        //MoveToTarget(GetTarget().transform.position, GetAttackingStatus() ? movementSpeed / 16 : movementSpeed); // Move to target
+    
+        //heldShield.
     }
 
     public override void UnalertedMovement()

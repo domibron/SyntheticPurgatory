@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
@@ -497,6 +498,9 @@ public class PlayerCombat : MonoBehaviour
             // damage
             foreach (Collider c in hits)
             {
+                // Organise array by distance 
+                hits = hits.OrderBy((d) => (d.transform.position - m_mainCamera.position).sqrMagnitude).ToArray();
+
                 // print(c.gameObject.name);
                 if (c.gameObject.CompareTag(Constants.PlayerTag)) continue; // if player, go away.
                 c.GetComponent<IMeleeAble>()?.MeleeObject();

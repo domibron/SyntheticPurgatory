@@ -53,7 +53,8 @@ public class EnemyBase : MonoBehaviour, IKickable
 
 
     [Header("Enemy Status")]
-    public bool canBeKnockbacked = true;
+    public bool isHostile = true;
+    public bool knockbackImmunity = false;
     /// <summary>
     /// Variable for checking if enemy is currently attacking
     /// </summary>
@@ -105,7 +106,7 @@ public class EnemyBase : MonoBehaviour, IKickable
     {
 
         // Check if enemy has detection component and is alerted before starting it's AI
-        if (hasDetection && !Alerted) // (Always continues if no detection component is present)
+        if (hasDetection && !Alerted && isHostile) // (Always continues if no detection component is present)
         {
             UnalertedMovement();
             return;
@@ -187,7 +188,7 @@ public class EnemyBase : MonoBehaviour, IKickable
     {
 
 
-        if (!canBeKnockbacked)
+        if (knockbackImmunity)
         {
             enemyKnockedBack = false;
             return;
