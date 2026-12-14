@@ -72,8 +72,8 @@ public class HurtIndicatorAuto : MonoBehaviour
 
 
 
-            GetComponent<EnemyBase>().OnKicked += KickObject;
         if (GetComponent<EnemyBase>())
+            GetComponent<EnemyBase>().OnKicked += KickObject;
         //     Debug.Log("Cannot find kickable object for stun flash!", this.gameObject);
         // else
     }
